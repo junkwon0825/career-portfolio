@@ -13,7 +13,8 @@
     "check": "astro check",
     "check:links": "node scripts/check-links.mjs",
     "check:links:external": "node scripts/check-links.mjs --external",
-    "test": "astro check && astro build && node scripts/check-links.mjs"
+    "test": "astro check && astro build && node scripts/check-links.mjs",
+    "data": "node scripts/build-public-data.mjs"
   },
   "dependencies": {
     "@astrojs/markdown-satteri": "^0.4.10",

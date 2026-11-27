@@ -4,10 +4,10 @@ import { z } from 'astro/zod';
 import { load as loadYaml } from 'js-yaml';
 
 /**
- * data/career.yaml 이 Single Source of Truth.
+ * data/career.public.yaml (비공개 원본에서 투영된 공개 데이터)이 사이트의 Single Source of Truth.
  * 프로젝트 사실관계는 여기서만 읽고, 페이지·컴포넌트에 숫자를 직접 적지 않는다.
  */
-const CAREER_YAML = 'data/career.yaml';
+const CAREER_YAML = 'data/career.public.yaml';
 
 type CareerDoc = { profile: Record<string, unknown>; projects: Array<Record<string, unknown> & { slug: string }> };
 const parseCareer = (text: string) => loadYaml(text) as CareerDoc;
