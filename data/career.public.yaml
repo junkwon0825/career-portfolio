@@ -197,7 +197,7 @@ projects:
       - ChromaDB vs pgvector 질의 지연 비교
       - 로컬 LLM 비교 (인용 밀도, 미끼 질문 거절 등)
     metrics:
-      - name: Embedding 비교 nDCG@10 (Arctic
+      - name: Embedding 비교 nDCG@10 (Arctic 선정)
         value: '0.8969'
         scope: model_comparison
         compare: KURE 0.8657
@@ -385,11 +385,11 @@ projects:
       - name: Kaggle Private (원본)
         value: '0.69043'
         scope: competition_private
-      - name: Kaggle Public (개선
+      - name: Kaggle Public (개선, 종료 후 제출)
         value: '0.75676'
         scope: post_deadline_submission
         setting: 288×512, BCE, AdamW, 날짜 그룹 holdout
-      - name: Kaggle Private (개선
+      - name: Kaggle Private (개선, 종료 후 제출)
         value: '0.75864'
         scope: post_deadline_submission
     metric_scope: 두 수치는 별개 제출. 0.75676은 대회 종료(2025-06-22) 후 제출

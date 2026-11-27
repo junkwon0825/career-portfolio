@@ -133,7 +133,7 @@
     @apply border-b border-line px-3 py-2 text-left align-bottom text-xs font-semibold whitespace-nowrap text-faint;
   }
   .case-prose :where(td:not(.not-prose *)) {
-    @apply min-w-[4.5rem] border-b border-line px-3 py-2 align-top text-[13px] text-fg tabular-nums;
+    @apply min-w-[4.5rem] border-b border-line px-3 py-2 align-top text-[13px] text-fg tabular-nums [overflow-wrap:normal];
   }
 }
 

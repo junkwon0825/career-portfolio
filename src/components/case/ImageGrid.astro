@@ -1,0 +1,41 @@
+---
+/** 실제 결과 이미지 격자 (입력 / 정답 / 예측 / overlay 등). 모바일 2열, 데스크톱 cols 열 */
+import { Image } from 'astro:assets';
+import type { ImageMetadata } from 'astro';
+interface Item {
+  src: ImageMetadata;
+  label: string;
+  alt: string;
+}
+interface Props {
+  items: Item[];
+  caption: string;
+  cols?: 2 | 3 | 4;
+  sourceHref?: string;
+}
+const { items, caption, cols = 4, sourceHref } = Astro.props;
+const colClass = { 2: 'sm:grid-cols-2', 3: 'sm:grid-cols-3', 4: 'sm:grid-cols-4' }[cols];
+---
+
+<figure class="not-prose my-6 rounded-lg border border-line bg-surface p-3 sm:p-4">
+  <ul class:list={['grid grid-cols-2 gap-2', colClass]}>
+    {
+      items.map((it) => (
+        <li>
+          <Image src={it.src} alt={it.alt} widths={[320, 640]} sizes="(min-width: 1024px) 220px, 50vw" class="w-full rounded border border-line" />
+          <p class="mt-1.5 text-[11px] leading-snug text-muted">{it.label}</p>
+        </li>
+      ))
+    }
+  </ul>
+  <figcaption class="mt-3 flex flex-wrap items-baseline justify-between gap-2 border-t border-line pt-3 text-xs text-muted">
+    <span>{caption}</span>
+    {
+      sourceHref && (
+        <a href={sourceHref} class="text-faint underline hover:text-accent" rel="noopener">
+          출처 · results/predictions
+        </a>
+      )
+    }
+  </figcaption>
+</figure>

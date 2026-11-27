@@ -77,6 +77,17 @@ const METRIC_KEYS = ['name', 'value', 'scope', 'compare', 'owner', 'evidence', '
 
 const doc = load(readFileSync(input, 'utf8'));
 
+// YAML flow mapping 안의 쉼표가 값을 쪼개 모르는 키를 만들면 조용히 버려지지 않게 실패시킨다
+// (예: {name: A (B, C)} → name: "A (B", "C)": null)
+const KNOWN_METRIC_KEYS = new Set([...['name', 'value', 'scope', 'compare', 'owner', 'evidence', 'setting'], 'setting_verification']);
+const badMetrics = (doc.projects ?? []).flatMap((p) =>
+  (p.metrics ?? []).filter((m) => Object.keys(m).some((k) => !KNOWN_METRIC_KEYS.has(k))).map((m) => `${p.slug}: ${JSON.stringify(m)}`),
+);
+if (badMetrics.length) {
+  console.error('metrics에 알 수 없는 키가 있습니다 (값 안의 쉼표를 따옴표로 감싸세요):\n' + badMetrics.join('\n'));
+  process.exit(1);
+}
+
 const projects = (doc.projects ?? [])
   .filter((p) => p.tier !== 'excluded')
   // 공개 근거도 없고 미확인인 항목(예: 정리 자료 위치 미확인)은 제외
