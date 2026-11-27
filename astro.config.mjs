@@ -14,5 +14,14 @@ export default defineConfig({
   vite: {
     plugins: [tailwindcss()],
   },
+  markdown: {
+    // 라이트·다크 두 테마를 CSS 변수로 출력하고 global.css 에서 data-theme 에 맞춰 고른다 (client JS 없음)
+    shikiConfig: {
+      themes: { light: 'github-light', dark: 'github-dark-dimmed' },
+      defaultColor: false,
+      wrap: false,
+    },
+  },
+  // draft 글은 production build에서 페이지 자체가 생성되지 않으므로 sitemap에도 들어가지 않는다
   integrations: [mdx(), sitemap()],
 });

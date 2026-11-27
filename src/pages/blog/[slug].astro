@@ -1,0 +1,188 @@
+---
+import { render } from 'astro:content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import PostCard from '../../components/blog/PostCard.astro';
+import ProjectCard from '../../components/ProjectCard.astro';
+import {
+  categoryHref,
+  categoryLabel,
+  formatDate,
+  getPosts,
+  getRelatedPosts,
+  isoDate,
+  postHref,
+  readingMinutes,
+  SERIES,
+  type Post,
+} from '../../lib/blog';
+import { getProject } from '../../lib/career';
+
+export async function getStaticPaths() {
+  const posts = await getPosts();
+  return posts.map((post) => ({ params: { slug: post.id }, props: { post } }));
+}
+
+const { post } = Astro.props as { post: Post };
+const d = post.data;
+const { Content, headings } = await render(post);
+const toc = headings.filter((h) => h.depth === 2 || h.depth === 3);
+// 긴 글(h2 3개 이상)만 목차 표시
+const showToc = headings.filter((h) => h.depth === 2).length >= 3;
+const projects = await Promise.all(d.relatedProjects.map((s) => getProject(s)));
+const related = await getRelatedPosts(post);
+const series = d.series ? SERIES[d.series] : undefined;
+const seriesPosts = d.series ? (await getPosts()).filter((p) => p.data.series === d.series).reverse() : [];
+---
+
+<BaseLayout
+  title={d.title}
+  description={d.description}
+  ogType="article"
+  article={{ publishedTime: d.publishedAt, modifiedTime: d.updatedAt, section: categoryLabel(d.category), tags: d.tags }}
+>
+  <article>
+    <header class="border-b border-line">
+      <div class="container-page max-w-4xl py-12 sm:py-14">
+        <nav aria-label="경로" class="text-xs text-faint">
+          <a href="/blog/" class="hover:text-accent">기술 블로그</a>
+          <span aria-hidden="true"> / </span>
+          <a href={categoryHref(d.category)} class="hover:text-accent">{categoryLabel(d.category)}</a>
+        </nav>
+        {
+          d.draft && (
+            <p class="mt-4 inline-block rounded border border-warn/60 px-2 py-0.5 font-mono text-xs text-warn">DRAFT · production에 노출되지 않음</p>
+          )
+        }
+        <h1 class="mt-4 text-[1.75rem] leading-tight font-extrabold text-fg sm:text-4xl">{d.title}</h1>
+        <p class="mt-4 text-base leading-relaxed text-muted sm:text-lg">{d.description}</p>
+        <dl class="mt-6 flex flex-wrap gap-x-6 gap-y-2 text-sm">
+          <div>
+            <dt class="text-xs text-faint">작성일</dt>
+            <dd class="mt-0.5 text-fg"><time datetime={isoDate(d.publishedAt)}>{formatDate(d.publishedAt)}</time></dd>
+          </div>
+          {
+            d.updatedAt && (
+              <div>
+                <dt class="text-xs text-faint">수정일</dt>
+                <dd class="mt-0.5 text-fg">
+                  <time datetime={isoDate(d.updatedAt)}>{formatDate(d.updatedAt)}</time>
+                </dd>
+              </div>
+            )
+          }
+          {
+            d.projectPeriod && (
+              <div>
+                <dt class="text-xs text-faint">다룬 프로젝트 기간</dt>
+                <dd class="mt-0.5 text-fg">{d.projectPeriod}</dd>
+              </div>
+            )
+          }
+          <div>
+            <dt class="text-xs text-faint">읽는 시간</dt>
+            <dd class="mt-0.5 text-fg">약 {readingMinutes(post.body)}분</dd>
+          </div>
+        </dl>
+        <ul class="mt-5 flex flex-wrap gap-1.5" aria-label="태그">
+          {d.tags.map((t) => <li class="tag">{t}</li>)}
+        </ul>
+      </div>
+    </header>
+
+    <div class:list={['container-page grid gap-10', showToc ? 'max-w-6xl lg:grid-cols-[minmax(0,1fr)_14rem]' : 'max-w-4xl']}>
+      <div class="min-w-0">
+        {
+          showToc && (
+            <details class="mt-8 rounded-lg border border-line bg-surface px-4 py-3 text-sm lg:hidden print:hidden">
+              <summary class="cursor-pointer font-semibold text-fg">목차</summary>
+              <ol class="mt-3 space-y-1.5">
+                {toc.map((h) => (
+                  <li class:list={[h.depth === 3 && 'pl-4']}>
+                    <a href={`#${h.slug}`} class="text-muted hover:text-accent">
+                      {h.text}
+                    </a>
+                  </li>
+                ))}
+              </ol>
+            </details>
+          )
+        }
+        {
+          series && (
+            <aside class="mt-8 rounded-lg border border-line px-4 py-3 text-sm" aria-label="연재">
+              <p class="text-xs text-faint">연재 · {series.title}</p>
+              <ol class="mt-2 list-decimal space-y-1 pl-5">
+                {seriesPosts.map((p) => (
+                  <li>
+                    {p.id === post.id ? (
+                      <span class="font-semibold text-fg">{p.data.title}</span>
+                    ) : (
+                      <a href={postHref(p)} class="text-muted hover:text-accent">
+                        {p.data.title}
+                      </a>
+                    )}
+                  </li>
+                ))}
+              </ol>
+            </aside>
+          )
+        }
+        <div class="case-prose max-w-[46rem] pb-6">
+          <Content />
+        </div>
+
+        {
+          projects.length > 0 && (
+            <section class="mt-10 border-t border-line pt-10 print:hidden" aria-labelledby="rp-h">
+              <h2 id="rp-h" class="text-xl font-bold text-fg">
+                관련 프로젝트
+              </h2>
+              <ul class="mt-6 grid gap-5 md:grid-cols-2">
+                {projects.map((p) => (
+                  <li>
+                    <ProjectCard project={p} showImage={false} />
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )
+        }
+        {
+          related.length > 0 && (
+            <section class="mt-12 border-t border-line pt-10 pb-4 print:hidden" aria-labelledby="rpost-h">
+              <h2 id="rpost-h" class="text-xl font-bold text-fg">
+                관련 글
+              </h2>
+              <ul class="mt-6 grid gap-5 md:grid-cols-2">
+                {related.map((p) => (
+                  <li>
+                    <PostCard post={p} />
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )
+        }
+      </div>
+
+      {
+        showToc && (
+          <aside class="hidden lg:block print:hidden">
+            <nav aria-label="목차" class="sticky top-20 py-10">
+              <p class="font-mono text-[11px] tracking-widest text-faint uppercase">Contents</p>
+              <ol class="mt-3 space-y-1.5 text-sm">
+                {toc.map((h) => (
+                  <li class:list={[h.depth === 3 && 'pl-3 text-[13px]']}>
+                    <a href={`#${h.slug}`} class="text-muted hover:text-accent">
+                      {h.text}
+                    </a>
+                  </li>
+                ))}
+              </ol>
+            </nav>
+          </aside>
+        )
+      }
+    </div>
+  </article>
+</BaseLayout>

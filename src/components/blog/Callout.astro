@@ -1,0 +1,24 @@
+---
+/** 본문 강조 상자. type 별로 라벨과 색만 다르고 구조는 같다 */
+interface Props {
+  type?: 'note' | 'warning' | 'experiment' | 'failure' | 'decision';
+  title?: string;
+}
+const { type = 'note', title } = Astro.props;
+const META = {
+  note: { label: 'Note', cls: 'border-line', label_cls: 'text-muted' },
+  warning: { label: 'Warning', cls: 'border-warn/60', label_cls: 'text-warn' },
+  experiment: { label: 'Experiment', cls: 'border-accent/60', label_cls: 'text-accent' },
+  failure: { label: 'Failure', cls: 'border-warn/60', label_cls: 'text-warn' },
+  decision: { label: 'Decision', cls: 'border-ok/60', label_cls: 'text-ok' },
+}[type];
+---
+
+<aside class:list={['callout my-6 rounded-r-lg border-l-2 bg-surface px-4 py-3.5', META.cls]}>
+  <p class:list={['not-prose font-mono text-[11px] font-semibold tracking-widest uppercase', META.label_cls]}>
+    {META.label}{title && <span class="ml-2 font-sans text-[13px] tracking-normal normal-case text-fg">{title}</span>}
+  </p>
+  <div class="callout-body mt-1.5 text-[14.5px] [&>*:first-child]:mt-0 [&>*:last-child]:mb-0">
+    <slot />
+  </div>
+</aside>

@@ -5,6 +5,8 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
 import { getProject, githubUrl, periodLabel } from '../../lib/career';
 import { PROJECT_IMAGES } from '../../lib/images';
 import ProjectCard from '../../components/ProjectCard.astro';
+import PostCard from '../../components/blog/PostCard.astro';
+import { getPostsForProject } from '../../lib/blog';
 
 export async function getStaticPaths() {
   const cases = await getCollection('cases');
@@ -20,6 +22,7 @@ const img = web.image ? PROJECT_IMAGES[web.image] : undefined;
 const period = periodLabel(p);
 const toc = headings.filter((h) => h.depth === 2);
 const related = await Promise.all(entry.data.related.map((s) => getProject(s)));
+const posts = await getPostsForProject(p.slug);
 ---
 
 <BaseLayout title={p.title} description={`${entry.data.subtitle} — ${web.problem}`} ogType="article">
@@ -103,6 +106,22 @@ const related = await Promise.all(entry.data.related.map((s) => getProject(s)));
         <div class="case-prose">
           <Content />
         </div>
+        {
+          posts.length > 0 && (
+            <section class="mt-14 border-t border-line pt-10" aria-labelledby="posts-h">
+              <h2 id="posts-h" class="text-xl font-bold text-fg">
+                관련 기술 글
+              </h2>
+              <ul class="mt-6 grid gap-5 md:grid-cols-2">
+                {posts.map((post) => (
+                  <li>
+                    <PostCard post={post} />
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )
+        }
         {
           related.length > 0 && (
             <section class="mt-14 border-t border-line pt-10" aria-labelledby="related-h">

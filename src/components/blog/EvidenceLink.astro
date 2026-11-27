@@ -1,0 +1,16 @@
+---
+/** 근거 자료(저장소 파일·보고서) 링크. 본문 주장 바로 아래에 둔다 */
+interface Props {
+  href: string;
+  label: string;
+}
+const { href, label } = Astro.props;
+---
+
+<p class="not-prose my-3 text-xs">
+  <a href={href} rel="noopener" class="inline-flex items-center gap-1.5 rounded border border-line px-2 py-1 text-muted hover:border-accent hover:text-accent">
+    <span class="font-mono text-[10px] tracking-widest text-faint uppercase">Evidence</span>
+    <span>{label}</span>
+    <span aria-hidden="true">↗</span>
+  </a>
+</p>

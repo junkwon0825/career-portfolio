@@ -1,0 +1,42 @@
+---
+import BaseLayout from '../../../layouts/BaseLayout.astro';
+import PostCard from '../../../components/blog/PostCard.astro';
+import CategoryNav from '../../../components/blog/CategoryNav.astro';
+import { BLOG_CATEGORIES, getPosts, type BlogCategory } from '../../../lib/blog';
+
+/** 공개 글이 있는 카테고리만 페이지를 만든다 (빈 카테고리 페이지 없음) */
+export async function getStaticPaths() {
+  const posts = await getPosts();
+  const cats = [...new Set(posts.map((p) => p.data.category))];
+  return cats.map((category) => ({ params: { category }, props: { category } }));
+}
+
+const { category } = Astro.props as { category: BlogCategory };
+const label = BLOG_CATEGORIES[category];
+const posts = (await getPosts()).filter((p) => p.data.category === category);
+---
+
+<BaseLayout title={`${label} · 기술 블로그`} description={`${label} 분야 기술 기록`}>
+  <section class="border-b border-line">
+    <div class="container-page py-12">
+      <nav aria-label="경로" class="text-xs text-faint">
+        <a href="/blog/" class="hover:text-accent">기술 블로그</a>
+        <span aria-hidden="true"> / </span>
+        <span>카테고리</span>
+      </nav>
+      <h1 class="mt-3 text-3xl font-extrabold text-fg">{label}</h1>
+      <div class="mt-6"><CategoryNav current={category} /></div>
+    </div>
+  </section>
+  <div class="container-page py-12">
+    <ul class="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
+      {
+        posts.map((p) => (
+          <li>
+            <PostCard post={p} headingLevel="h2" />
+          </li>
+        ))
+      }
+    </ul>
+  </div>
+</BaseLayout>

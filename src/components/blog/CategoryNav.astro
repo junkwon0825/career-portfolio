@@ -1,0 +1,40 @@
+---
+/** 카테고리 링크 (정적). 공개 글이 있는 카테고리만 */
+import { BLOG_CATEGORIES, categoryHref, getPosts, type BlogCategory } from '../../lib/blog';
+
+interface Props {
+  current?: BlogCategory;
+}
+const { current } = Astro.props;
+const posts = await getPosts();
+const cats = (Object.keys(BLOG_CATEGORIES) as BlogCategory[])
+  .map((c) => ({ c, n: posts.filter((p) => p.data.category === c).length }))
+  .filter((x) => x.n > 0);
+---
+
+<nav aria-label="카테고리">
+  <ul class="flex flex-wrap gap-2 text-sm">
+    <li>
+      <a
+        href="/blog/"
+        aria-current={!current ? 'page' : undefined}
+        class:list={['inline-block rounded-full border px-3 py-1', !current ? 'border-accent text-accent' : 'border-line text-muted hover:text-fg']}
+      >
+        전체 <span class="font-mono text-xs text-faint">{posts.length}</span>
+      </a>
+    </li>
+    {
+      cats.map(({ c, n }) => (
+        <li>
+          <a
+            href={categoryHref(c)}
+            aria-current={current === c ? 'page' : undefined}
+            class:list={['inline-block rounded-full border px-3 py-1', current === c ? 'border-accent text-accent' : 'border-line text-muted hover:text-fg']}
+          >
+            {BLOG_CATEGORIES[c]} <span class="font-mono text-xs text-faint">{n}</span>
+          </a>
+        </li>
+      ))
+    }
+  </ul>
+</nav>

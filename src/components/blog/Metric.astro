@@ -1,0 +1,30 @@
+---
+/** 실험 수치 강조. 수치마다 측정 조건(scope)을 함께 적는다 */
+interface Item {
+  label: string;
+  value: string;
+  note?: string;
+  tone?: 'default' | 'ok' | 'warn';
+}
+interface Props {
+  items: Item[];
+  scope: string;
+}
+const { items, scope } = Astro.props;
+const tone = { default: 'text-fg', ok: 'text-ok', warn: 'text-warn' };
+---
+
+<figure class="not-prose my-6 rounded-lg border border-line bg-surface">
+  <dl class:list={['grid divide-line', items.length > 1 ? 'grid-cols-1 divide-y sm:grid-cols-2 sm:divide-x sm:divide-y-0' : '', items.length > 2 && 'lg:grid-cols-3']}>
+    {
+      items.map((it) => (
+        <div class="px-4 py-3.5">
+          <dt class="text-xs text-faint">{it.label}</dt>
+          <dd class:list={['mt-1 font-mono text-2xl font-bold tabular-nums', tone[it.tone ?? 'default']]}>{it.value}</dd>
+          {it.note && <dd class="mt-1 text-xs leading-snug text-muted">{it.note}</dd>}
+        </div>
+      ))
+    }
+  </dl>
+  <figcaption class="border-t border-line px-4 py-2 text-[11px] text-faint">측정 조건 · {scope}</figcaption>
+</figure>

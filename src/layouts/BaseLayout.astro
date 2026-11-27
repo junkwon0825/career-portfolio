@@ -8,9 +8,11 @@ interface Props {
   title?: string;
   description?: string;
   ogType?: 'website' | 'article';
+  /** 블로그 글 메타데이터 (OpenGraph article:*) */
+  article?: { publishedTime: Date; modifiedTime?: Date; section: string; tags: string[] };
 }
 
-const { title, description = SITE.description, ogType = 'website' } = Astro.props;
+const { title, description = SITE.description, ogType = 'website', article } = Astro.props;
 const fullTitle = title ? `${title} | 권준` : SITE.title;
 const canonical = new URL(Astro.url.pathname, Astro.site);
 const ogImage = new URL('/og.png', Astro.site);
@@ -37,6 +39,18 @@ const ogImage = new URL('/og.png', Astro.site);
     <meta property="og:url" content={canonical} />
     <meta property="og:image" content={ogImage} />
     <meta name="twitter:card" content="summary_large_image" />
+    {
+      article && (
+        <>
+          <meta property="article:published_time" content={article.publishedTime.toISOString()} />
+          {article.modifiedTime && <meta property="article:modified_time" content={article.modifiedTime.toISOString()} />}
+          <meta property="article:author" content="권준" />
+          <meta property="article:section" content={article.section} />
+          {article.tags.map((t) => <meta property="article:tag" content={t} />)}
+        </>
+      )
+    }
+    <link rel="alternate" type="application/rss+xml" title="권준 기술 블로그" href="/rss.xml" />
 
     <script is:inline>
       // 기본은 다크. 사용자가 직접 고른 테마만 첫 페인트 전에 적용 (깜빡임 방지)
