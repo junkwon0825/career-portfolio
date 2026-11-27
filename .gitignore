@@ -23,7 +23,7 @@ pnpm-debug.log*
 # 내부 작업 문서 (감사 결과·개인정보 포함) — 공개 저장소에 올리지 않음
 docs/
 
-# 비공개 취업 데이터는 이 저장소 밖(C:\projects\career-private)에서만 관리
+# 비공개 경력 원본은 이 저장소 밖에서만 관리 (실수로 복사돼도 커밋되지 않게)
 career-private/
 **/career-private/**
 

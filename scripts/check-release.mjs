@@ -14,7 +14,8 @@ const walk = (d) => readdirSync(d).flatMap((f) => (statSync(join(d, f)).isDirect
 const COMMON = [
   [/user_statement|needs_verification|not_supported|verification_status/, '내부 검증 표시'],
   [/career-private/, '비공개 데이터 경로 (career-private)'],
-  [/[A-Za-z]:\\(?:Users|projects)|[A-Za-z]:\/(?:Users|projects)\//i, '로컬 절대 경로'],
+  [/[A-Za-z]:\\(?:Users|projects)|[A-Za-z]:\/(?:Users|projects)\/|\/Users\/[a-z]/i, '로컬 절대 경로'],
+  [/(?:192\.168|10\.\d+\.\d+)\.\d+|0\d{1,2}-\d{3,4}-\d{4}|password\s*[:=]/i, '로컬 IP·전화번호·password'],
   [/\[본인 확인\]|open_questions|interview_story/, '비공개 메모'],
   [/학번/, '학번'],
   [/(?:ghp|gho|github_pat|sk-ant|sk-proj|xox[bp])_?[A-Za-z0-9_-]{16,}|-----BEGIN [A-Z ]*PRIVATE KEY/, 'secret 패턴'],
@@ -48,8 +49,9 @@ for (const x of ['sitemap-0.xml', 'rss.xml']) {
 }
 
 // 2. git 추적 파일 (이 검사 스크립트와 내부 표시를 걸러내는 코드 자체는 예외)
-const ALLOW = new Set(['scripts/check-release.mjs', 'scripts/build-public-data.mjs', 'src/lib/career.ts']);
-const tracked = execSync('git ls-files', { cwd: ROOT, encoding: 'utf8' }).split('\n').filter((f) => f && TEXT.test(f) || /\.(ts|mjs|astro|mdx?|ya?ml)$/.test(f));
+// 의도된 위치: 누출 검사 패턴 자체, 공개 투영기의 기본 입력 경로(../career-private), 미확인 값을 숨기는 필터, .gitignore 차단 규칙
+const ALLOW = new Set(['scripts/check-release.mjs', 'scripts/build-public-data.mjs', 'src/lib/career.ts', '.gitignore']);
+const tracked = execSync('git ls-files', { cwd: ROOT, encoding: 'utf8' }).split('\n').filter((f) => f && (TEXT.test(f) || /\.(ts|mjs|astro|mdx?|ya?ml|md)$/.test(f) || /(^|\/)\.git(ignore|attributes)$/.test(f)));
 for (const f of tracked) {
   if (ALLOW.has(f) || !existsSync(join(ROOT, f))) continue;
   const t = readFileSync(join(ROOT, f), 'utf8');

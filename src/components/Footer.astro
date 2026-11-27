@@ -5,10 +5,11 @@ const year = new Date().getFullYear();
 
 <footer class="mt-24 border-t border-line">
   <div class="container-page flex flex-col gap-3 py-8 text-sm text-muted sm:flex-row sm:items-center sm:justify-between">
-    <p>© {year} 권준 · Mobility AI · Physical AI Engineer</p>
+    <p>© {year} Kwon Jun · 권준</p>
     <div class="flex items-center gap-5">
       <a href={`mailto:${SITE.email}`} class="hover:text-fg">{SITE.email}</a>
       <a href={SITE.github} class="hover:text-fg" rel="me noopener">GitHub</a>
+      <a href="/rss.xml" class="hover:text-fg">RSS</a>
       <span class="text-faint">Built with Astro</span>
     </div>
   </div>
