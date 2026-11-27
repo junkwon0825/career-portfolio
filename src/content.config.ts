@@ -58,15 +58,26 @@ const projects = defineCollection({
       web: z
         .object({
           featured: z.number().optional(),
-          tags: z.array(z.string()),
+          group: z.enum(['flagship', 'automotive', 'vision', 'ml', 'ongoing']),
+          tags: z.array(z.string()).min(1).max(5),
           problem: z.string(),
           role_label: z.string(),
+          /** 대표 수치 1개. scope(측정 범위)는 필수 */
           highlight: z.object({ value: z.string(), label: z.string(), scope: z.string() }).strict().optional(),
+          /** 정량 수치가 맞지 않는 프로젝트의 핵심 결과 */
+          outcome: z.object({ title: z.string(), detail: z.string() }).strict().optional(),
+          /** 진행 중 프로젝트: 결과 수치 없이 현재 상태만 */
+          ongoing: z
+            .object({ goal: z.string(), current_role: z.string(), stage: z.string(), planned_tech: z.array(z.string()) })
+            .strict()
+            .optional(),
           image: z.string().optional(),
         })
+        .strict()
+        .refine((w) => !(w.highlight && w.outcome), { message: 'highlight와 outcome 중 하나만 사용' })
         .optional(),
     })
-    .passthrough(),
+    .loose(),
 });
 
 const profile = defineCollection({
@@ -80,9 +91,24 @@ const profile = defineCollection({
       identity: z.string(),
       tagline: z.string(),
       philosophy: z.string(),
-      github: z.string().url(),
+      github: z.url(),
     })
-    .passthrough(),
+    .loose(),
+});
+
+/**
+ * 프로젝트 Case Study 본문 (MDX). 프로젝트 요약 수치는 career.yaml 에서 읽고,
+ * 여기에는 버전별 세부 측정값과 서술만 둔다. 세부 수치는 evidence 링크를 함께 단다.
+ */
+const cases = defineCollection({
+  loader: glob({ base: './src/content/cases', pattern: '**/*.mdx' }),
+  schema: z.object({
+    project: z.string(), // career.yaml slug
+    subtitle: z.string(),
+    status: z.string(),
+    question: z.string(),
+    disclaimer: z.string().optional(),
+  }),
 });
 
 const blog = defineCollection({
@@ -107,4 +133,4 @@ const blog = defineCollection({
   }),
 });
 
-export const collections = { projects, profile, blog };
+export const collections = { projects, profile, cases, blog };

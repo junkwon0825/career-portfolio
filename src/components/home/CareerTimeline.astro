@@ -3,15 +3,17 @@
  * 성장 흐름. 연도는 프로젝트 수행 시점 기준.
  * 확인되지 않은 기간(LKA 학기, 미니카 시기)은 '학부'로만 표기한다.
  */
-type Step = { label: string; href?: string };
+import { projectHref } from '../../lib/career';
+
+type Step = { label: string; slug?: string; href?: string };
 const tracks: { name: string; when: string; steps: Step[]; note?: string }[] = [
   {
     name: 'Automotive Foundation',
     when: '학부',
     steps: [
       { label: 'Vehicle Dynamics · Control 과목' },
-      { label: 'LKA Control (Simulink 3인 팀)', href: '/projects/lka-control/' },
-      { label: 'Vision 기반 미니카', href: '/projects/mini-car/' },
+      { label: 'LKA Control (Simulink 3인 팀)', slug: 'lka-control' },
+      { label: 'Vision 기반 미니카', slug: 'mini-car' },
     ],
   },
   {
@@ -20,7 +22,7 @@ const tracks: { name: string; when: string; steps: Step[]; note?: string }[] = [
     steps: [
       { label: '자동차 인공지능 수업' },
       { label: 'PyTorch U-Net' },
-      { label: 'Lane Segmentation (Kaggle)', href: '/projects/lane-segmentation/' },
+      { label: 'Lane Segmentation (Kaggle)', slug: 'lane-segmentation' },
     ],
   },
   {
@@ -28,8 +30,8 @@ const tracks: { name: string; when: string; steps: Step[]; note?: string }[] = [
     when: '2026',
     steps: [
       { label: 'Embedding 모델 선정' },
-      { label: 'Vector Search · Local LLM', href: '/projects/council-minutes-ai/' },
-      { label: 'AI Agent 개발 환경', href: '/projects/ai-agent-dev-environment/' },
+      { label: 'Vector Search · Local LLM', slug: 'council-minutes-ai' },
+      { label: 'AI Agent 개발 환경', slug: 'ai-agent-dev-environment' },
     ],
   },
   {
@@ -37,12 +39,15 @@ const tracks: { name: string; when: string; steps: Step[]; note?: string }[] = [
     when: '2026 –',
     steps: [
       { label: 'CARLA 인지 · 판단 · 제어' },
-      { label: 'GPU → Furiosa RNGD NPU', href: '/projects/carla-npu-autonomous-driving/' },
+      { label: 'GPU → Furiosa RNGD NPU', slug: 'carla-npu-autonomous-driving' },
       { label: 'Smart Factory (진행 중)', href: '/projects/#ongoing' },
     ],
     note: '실제 Physical System으로 확장 중',
   },
 ];
+
+// slug → 실제 링크 (상세 페이지가 없으면 목록의 분류로)
+for (const t of tracks) for (const st of t.steps) if (st.slug) st.href = await projectHref(st.slug);
 ---
 
 <ol class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">

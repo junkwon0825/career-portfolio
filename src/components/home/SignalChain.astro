@@ -3,12 +3,15 @@
  * Hero 우측 패널: Perception → Reasoning → Control → Physical System 각 단계에
  * 실제로 해본 것을 연결한다. 실물 단계는 현재 범위를 그대로 표시한다.
  */
+import { projectHref } from '../../lib/career';
+
 const stages = [
-  { key: 'Perception', items: ['U-Net 차선 분할', 'YOLO26n 객체 탐지'], href: '/projects/lane-segmentation/' },
-  { key: 'Reasoning', items: ['TTC 기반 AEB 판단', '로컬 LLM Agent'], href: '/projects/carla-npu-autonomous-driving/' },
-  { key: 'Control', items: ['LKA Lateral·Yaw PID', '미니카 PWM 조향'], href: '/projects/lka-control/' },
-  { key: 'Physical System', items: ['소형 실물 미니카', 'Smart Factory (진행 중)'], href: '/projects/mini-car/', partial: true },
+  { key: 'Perception', items: ['U-Net 차선 분할', 'YOLO26n 객체 탐지'], slug: 'lane-segmentation' },
+  { key: 'Reasoning', items: ['TTC 기반 AEB 판단', '로컬 LLM Agent'], slug: 'carla-npu-autonomous-driving' },
+  { key: 'Control', items: ['LKA Lateral·Yaw PID', '미니카 PWM 조향'], slug: 'lka-control' },
+  { key: 'Physical System', items: ['소형 실물 미니카', 'Smart Factory (진행 중)'], slug: 'mini-car', partial: true },
 ];
+const links = await Promise.all(stages.map((s) => projectHref(s.slug)));
 ---
 
 <div class="rounded-lg border border-line bg-surface p-5" aria-label="지금까지 다뤄본 시스템 단계">
@@ -20,7 +23,7 @@ const stages = [
     {
       stages.map((s, i) => (
         <li>
-          <a href={s.href} class="group flex items-start gap-3 rounded-md border border-line bg-bg/40 p-3 hover:border-accent">
+          <a href={links[i]} class="group flex items-start gap-3 rounded-md border border-line bg-bg/40 p-3 hover:border-accent">
             <span class:list={['mt-0.5 font-mono text-xs', s.partial ? 'text-warn' : 'text-accent']}>0{i + 1}</span>
             <span class="flex-1">
               <span class="block text-sm font-semibold text-fg group-hover:text-accent">{s.key}</span>

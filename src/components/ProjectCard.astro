@@ -1,7 +1,7 @@
 ---
 import { Image } from 'astro:assets';
 import type { Project } from '../lib/career';
-import { githubUrl, periodLabel, teamLabel } from '../lib/career';
+import { getCaseSlugs, githubUrl, periodLabel, teamLabel } from '../lib/career';
 import { PROJECT_IMAGES } from '../lib/images';
 
 interface Props {
@@ -19,20 +19,27 @@ const img = showImage && web.image ? PROJECT_IMAGES[web.image] : undefined;
 const gh = githubUrl(p);
 const period = periodLabel(p);
 const team = teamLabel(p);
-const ongoing = p.status === 'in_progress';
-const detail = ongoing ? undefined : `/projects/${p.slug}/`;
+const ongoing = web.group === 'ongoing';
+// 상세 링크는 Case Study 가 실제로 있을 때만
+const detail = !ongoing && (await getCaseSlugs()).has(p.slug) ? `/projects/${p.slug}/` : undefined;
 const wide = variant === 'wide' && img;
 ---
 
 <article
   class:list={[
-    'flex h-full overflow-hidden rounded-lg border border-line bg-surface transition-colors hover:border-accent/60',
+    'flex h-full overflow-hidden rounded-lg border bg-surface transition-colors',
+    ongoing ? 'border-dashed border-line' : 'border-line hover:border-accent/60',
     wide ? 'flex-col lg:flex-row' : 'flex-col',
   ]}
 >
   {
     img && (
-      <div class:list={['overflow-hidden border-line bg-bg', wide ? 'aspect-[16/9] border-b lg:w-[52%] lg:self-center lg:border-r lg:border-b-0' : 'aspect-[16/9] border-b']}>
+      <div
+        class:list={[
+          'overflow-hidden border-line bg-bg',
+          wide ? 'aspect-[16/9] border-b lg:w-[52%] lg:self-center lg:border-r lg:border-b-0' : 'aspect-[16/9] border-b',
+        ]}
+      >
         <Image
           src={img.src}
           alt={img.alt}
@@ -45,7 +52,7 @@ const wide = variant === 'wide' && img;
   }
   <div class="flex flex-1 flex-col p-5 sm:p-6">
     <div class="mb-3 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted">
-      {ongoing && <span class="rounded bg-warn/15 px-1.5 py-0.5 font-mono text-[11px] text-warn">Ongoing</span>}
+      {ongoing && <span class="rounded bg-warn/15 px-1.5 py-0.5 text-[11px] font-semibold text-warn">진행 중</span>}
       <span>{web.role_label}</span>
       {period && <span class="text-faint">· {period}</span>}
       {team && !web.role_label.includes(team) && <span class="text-faint">· {team}</span>}
@@ -65,14 +72,56 @@ const wide = variant === 'wide' && img;
         </div>
       )
     }
+    {
+      web.outcome && (
+        <div class="mt-4 rounded-md border border-line bg-bg/50 p-3">
+          <p class="text-base font-bold text-accent">{web.outcome.title}</p>
+          <p class="mt-1 font-mono text-[11px] leading-relaxed text-muted">{web.outcome.detail}</p>
+        </div>
+      )
+    }
+    {
+      web.ongoing && (
+        <dl class="mt-4 grid gap-2 rounded-md border border-line bg-bg/50 p-3 text-xs">
+          <div>
+            <dt class="font-semibold text-faint">목표</dt>
+            <dd class="mt-0.5 text-muted">{web.ongoing.goal}</dd>
+          </div>
+          <div>
+            <dt class="font-semibold text-faint">현재 역할</dt>
+            <dd class="mt-0.5 text-muted">{web.ongoing.current_role}</dd>
+          </div>
+          <div>
+            <dt class="font-semibold text-faint">진행 단계</dt>
+            <dd class="mt-0.5 text-muted">{web.ongoing.stage}</dd>
+          </div>
+          <div>
+            <dt class="font-semibold text-faint">사용 예정 기술</dt>
+            <dd class="mt-0.5 text-muted">{web.ongoing.planned_tech.join(' · ')}</dd>
+          </div>
+        </dl>
+      )
+    }
 
     <ul class="mt-4 flex flex-wrap gap-1.5" aria-label="기술 태그">
       {web.tags.map((t) => <li class="tag">{t}</li>)}
     </ul>
 
-    <div class="mt-auto flex gap-4 pt-5 text-sm font-semibold">
-      {detail && <a href={detail} class="text-accent hover:underline">상세보기<span class="sr-only">: {p.title}</span></a>}
-      {gh && <a href={gh} class="text-muted hover:text-fg" rel="noopener">GitHub<span class="sr-only">: {p.title} 저장소</span></a>}
-    </div>
+    {
+      (detail || gh) && (
+        <div class="mt-auto flex gap-4 pt-5 text-sm font-semibold">
+          {detail && (
+            <a href={detail} class="text-accent hover:underline">
+              프로젝트 보기<span class="sr-only">: {p.title}</span>
+            </a>
+          )}
+          {gh && (
+            <a href={gh} class="text-muted hover:text-fg" rel="noopener">
+              GitHub<span class="sr-only">: {p.title} 저장소</span>
+            </a>
+          )}
+        </div>
+      )
+    }
   </div>
 </article>
