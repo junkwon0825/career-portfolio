@@ -1,0 +1,123 @@
+---
+title: NPU latency보다 Data Age가 더 중요했던 이유
+description: 2 ms에 끝나는 NPU 인지 모델을 원격 경로로 붙였더니 최소 제동 여유가 13.7 m에서 2.1 m로 줄었습니다. 모델 연산이 아니라 결과의 나이를 재고 나서야 원인이 보였습니다.
+publishedAt: 2026-11-27
+projectPeriod: "2026.11"
+category: edge-ai
+tags: [Data Age, Latency, Furiosa RNGD, AEB, CARLA]
+draft: false
+featured: true
+relatedProjects: [carla-npu-autonomous-driving]
+---
+
+import Callout from '../../components/blog/Callout.astro';
+import Metric from '../../components/blog/Metric.astro';
+import EvidenceLink from '../../components/blog/EvidenceLink.astro';
+import DataAgeDiagram from '../../components/case/DataAgeDiagram.astro';
+
+export const REPO = 'https://github.com/junkwon0825/edge-npu-autonomous-driving';
+
+<Callout type="warning" title="측정 조건">
+  CARLA 시뮬레이션과 오프라인 벤치마크 결과입니다. 실제 차량에서 측정한 값이 아니고, 시험 시나리오에서 충돌이 없었다는 것이 일반적인 안전성을 뜻하지 않습니다.
+</Callout>
+
+## 2 ms 모델을 넣었는데 차가 늦게 섰다
+
+[CARLA + NPU 프로젝트](/projects/carla-npu-autonomous-driving/)에서 객체 탐지 모델(YOLO26n)을 Furiosa RNGD NPU로 옮겼습니다. 오프라인 벤치마크에서 RNGD BF16은 batch 1 기준 2.000 ms였고, GPU FP32 결과와 비교해 recall 0.972, precision 0.992였습니다. 숫자만 보면 제어 루프에 넣어도 문제가 없어 보였습니다.
+
+그런데 같은 AEB 로직으로 50 km/h 곡선 주행 중 선행차가 급제동하는 시나리오를 돌리자 결과가 크게 달랐습니다.
+
+<Metric
+  scope="V3 폐루프 시뮬레이션 · 같은 AEB 로직 · 인지 경로만 다름"
+  items={[
+    { label: '로컬 GPU (Mode A) · 최소 제동 여유', value: '13.7 m', tone: 'ok' },
+    { label: '원격 RNGD (Mode D) · 최소 제동 여유', value: '2.1 m', tone: 'warn' },
+  ]}
+/>
+
+두 경우 모두 충돌은 없었습니다. 하지만 여유가 11 m 넘게 사라졌고, 그 사이에 바뀐 것은 인지 결과가 어디서 계산되는가 하나였습니다.
+
+## 지연을 세 개로 나눴다
+
+"NPU가 2 ms"라는 말이 틀린 것은 아니었습니다. 문제는 제어기가 받는 결과의 지연을 그 숫자 하나로 생각했다는 점이었습니다. 그래서 지연을 세 가지로 나눠 따로 기록했습니다.
+
+- **모델 지연** — 가속기에서 한 프레임을 계산하는 시간
+- **요청 왕복 지연** — 프레임 전송, 원격 호스트 처리, 결과 회신까지 포함한 클라이언트 기준 왕복 시간
+- **Data age** — 제어기가 인지 결과를 *사용하는 순간*, 그 결과가 몇 ms 전 카메라 프레임에서 나왔는가
+
+<DataAgeDiagram />
+
+세 번째가 제어에 직접 영향을 줍니다. 차량은 결과가 계산된 시점이 아니라 카메라가 장면을 찍은 시점의 세계를 보고 제동을 결정하게 되기 때문입니다.
+
+## 원격 경로에서 시간은 어디로 갔나
+
+원격 요청 1회를 단계별로 쪼개 봤습니다. V1 상당 경로(프레임 1.23 MB 그대로 전송)의 결과입니다.
+
+| 단계 | 시간 (ms) |
+|---|---|
+| 프레임 업로드 | 101.5 |
+| 원격 전처리 | 19.1 |
+| **NPU 실행** | **2.3** |
+| Device → Host 복사 | 13.0 |
+| decode + NMS | 38.4 |
+| **e2e 평균** | **202.8** |
+
+단계값은 p50, e2e는 평균입니다. NPU 실행은 전체의 약 1%였습니다.
+
+<EvidenceLink href={`${REPO}/blob/main/docs/v2_npu_transport.md`} label="docs/v2_npu_transport.md — 전송 단계 분석" />
+
+그래서 모델보다 전송을 먼저 고쳤습니다. letterbox 여백을 빼고 실제 영상 부분만 보내고, 공유 호스트의 스레드 수를 고정하고, NMS에서 어차피 버려질 후보를 미리 거르고, SSH 압축을 켰습니다. e2e 평균은 202.8 ms에서 60.2 ms로 줄었고 탐지 결과는 그대로였습니다.
+
+JPEG로 보내면 30.8 ms까지 줄었지만 GPU 대비 recall이 0.908로 떨어졌습니다. 제동 판단에 쓰는 경로라서 무손실 전송을 유지했습니다.
+
+## 그래도 Data age는 GPU의 네 배였다
+
+전송을 줄인 뒤의 V3 폐루프에서도 원격 경로의 탐지 data age는 p95 기준 121–126 ms였습니다. 로컬 GPU는 30 ms였습니다.
+
+<Metric
+  scope="V3 폐루프 · 정상 세션 · 탐지 경로"
+  items={[
+    { label: 'RNGD NPU 연산', value: '2–3 ms' },
+    { label: 'RNGD 요청 지연 (평균)', value: '63–65 ms' },
+    { label: 'RNGD 탐지 data age (p95)', value: '121–126 ms', tone: 'warn' },
+  ]}
+/>
+
+V3 보고서는 원격 경로에서 추가된 detection age(약 90 ms)가 50 km/h 시나리오에서 최대 11.6 m의 제동 여유를 줄였다고 정리합니다. 제어 스택 자체의 처리 시간은 두 경로 모두 1.8–3.3 ms(p95)로 같았습니다.
+
+<EvidenceLink href={`${REPO}/blob/main/reports/v3_closed_loop_tables.md`} label="reports/v3_closed_loop_tables.md — Mode A–D 지연·data age" />
+
+## 스케줄링을 바꿔도 주행 결과는 같았다
+
+요청 순서를 바꾸면 나아질 수 있다고 생각해서, 탐지와 차선 두 모델을 함께 쓰는 Mode D에서 스케줄링 전략 네 가지를 비교했습니다.
+
+<Callout type="experiment" title="스케줄링 전략 비교 (Mode D)">
+  Adaptive priority는 dropped frame을 162–170개에서 21–42개로, queue delay를 15 ms에서 3–5 ms로 줄였습니다. 하지만 주행 결과는 모든 전략에서 0.5 m 이내로 같았습니다.
+</Callout>
+
+큐 안의 몇 ms를 줄여도 요청당 약 60 ms의 전송이 그대로 남아 있었기 때문입니다. 병목이 어디인지 확인하지 않고 스케줄러를 먼저 고쳤다면 개선했다고 착각했을 수 있습니다.
+
+## Stale gate로 막을 수 있는 것과 없는 것
+
+오래된 결과를 제어에 쓰지 않도록, 0.3초보다 오래된 인지 결과는 버리는 stale gate를 넣었습니다. 이 기준이 적절한지 보려고 차선 인지에 지연을 일부러 더해 봤습니다.
+
+- 150 ms까지는 차선 유지가 됐습니다.
+- 250 ms에서는 결과의 절반가량이 gate에 걸려 LKA를 쓸 수 없는 구간이 57–65%였습니다.
+
+이 제어기가 버틸 수 있는 차선 data age 한계는 약 0.25초로 측정됐습니다.
+
+Gate는 오래된 결과를 *쓰지 않게* 해 줄 뿐, 새 결과를 *빨리 오게* 하지는 못합니다. 탐지 요청에 오래된 결과 20%를 섞었을 때, 30 km/h 보행자 횡단 시나리오에서 차가 보행자 앞 0.33 m에 섰습니다(주입 없음 11.9 m). 오래된 결과 하나가 단일 in-flight 요청을 0.4초 동안 막아, 그 사이 새 탐지가 54건밖에 도착하지 않았습니다.
+
+<Callout type="failure" title="숫자가 너무 좋아서 다시 본 측정 코드">
+  처음 측정한 stale 주입 결과는 지나치게 좋았습니다. 추적해 보니 지연 시뮬레이션이 주입한 stale 지연을 버리고 있었습니다. 버그를 고치고 unit test를 추가한 뒤 다시 잰 값이 위의 0.33 m입니다.
+</Callout>
+
+## 배운 것
+
+- 인지 모델의 속도는 **모델 지연, 요청 왕복 지연, data age를 나눠서** 봐야 제어에 주는 영향이 보입니다. 같은 "2 ms 모델"이라도 어디에 놓이느냐에 따라 제어기가 받는 결과의 나이가 네 배 차이 났습니다.
+- 개선은 **병목을 잰 뒤에** 했습니다. 전송 단계 분석이 없었다면 NPU 연산이나 스케줄러를 먼저 손봤을 것입니다.
+- 비교 기준도 확인해야 했습니다. 처음 비교에서는 RNGD가 GPU보다 약 6배 빨라 보였지만, GPU를 CUDA Graph로 돌린 공정한 기준선(2.60 ms)과 비교하면 1.2–1.4배였습니다.
+
+근본적인 해결은 NPU를 카메라 가까이 두어 전송 자체를 없애는 구조입니다. 아직 구현하지 않았고, 프로젝트의 다음 과제로 남겨 두었습니다.
+
+<EvidenceLink href={`${REPO}/blob/main/reports/v3_final_report.md`} label="reports/v3_final_report.md — V3 최종 보고서" />

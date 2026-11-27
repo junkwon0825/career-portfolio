@@ -1,0 +1,146 @@
+---
+title: U-Net Lane Segmentation 프로젝트 회고
+description: 수업 Kaggle 대회에서 0.69166을 받은 U-Net 차선 분할을 1년 뒤 다시 만들어 0.75676을 받았습니다. 그런데 두 점수를 나란히 놓고 "개선"이라고 말하기는 어렵습니다.
+publishedAt: 2026-11-27
+projectPeriod: "2025.05 – 2025.06 (원본) · 2026.11 (재구현)"
+category: retrospective
+tags: [U-Net, Semantic Segmentation, PyTorch, Validation, Kaggle]
+draft: false
+featured: false
+relatedProjects: [lane-segmentation]
+---
+
+import Callout from '../../components/blog/Callout.astro';
+import Metric from '../../components/blog/Metric.astro';
+import EvidenceLink from '../../components/blog/EvidenceLink.astro';
+
+export const REPO = 'https://github.com/junkwon0825/Autonomous-Driving/tree/main/lane-segmentation';
+export const SRC = 'https://github.com/junkwon0825/Autonomous-Driving/blob/main/lane-segmentation/src/lane_segmentation';
+
+## 원본 프로젝트 (2025)
+
+자동차 인공지능 수업에서 Kaggle Lane Segmentation Challenge에 참가했습니다. 1280×720 주행 영상에서 차선 픽셀을 분할하는 Binary Semantic Segmentation 문제입니다.
+
+PyTorch로 U-Net을 구현해 256×512 입력, BCE + Dice loss, 좌우 반전 TTA, Early Stopping으로 학습했고 Public Score 0.69166(Private 0.69043)을 받았습니다.
+
+점수는 받았지만 그 점수가 왜 나왔는지는 설명하지 못했습니다. validation을 어떻게 나눴는지 기록이 없었고, 당시 코드도 남아 있지 않습니다. 이 회고는 그 상태에서 출발합니다.
+
+## 다시 만들면서 먼저 본 것: 데이터
+
+2026년에 같은 대회 데이터로 처음부터 다시 구현했습니다. 이번에는 모델보다 데이터를 먼저 열어 봤습니다.
+
+- 학습 이미지와 mask 3,626쌍, 테스트 이미지 2,782장
+- 차선 픽셀은 전체의 **4.28%**
+- 정답 mask가 JPEG로 저장되어 있음
+
+마지막 항목이 문제였습니다. JPEG 압축 때문에 mask 값이 0과 255로 깔끔하게 나뉘지 않고 0–8, 247–255처럼 흩어져 있었습니다. 그대로 쓰면 경계 픽셀이 애매한 정답이 됩니다. 값 분포를 확인한 뒤 127을 기준으로 이진화했습니다. 크기를 줄일 때도 mask에는 nearest 보간을 써서 중간값이 새로 생기지 않게 했습니다.
+
+```python
+# src/lane_segmentation/data.py (발췌)
+mask = mask.resize(size, Image.Resampling.NEAREST)
+mask_array = (np.asarray(mask, dtype=np.uint8) > self.mask_threshold).astype(np.float32)
+```
+
+<EvidenceLink href={`${SRC}/data.py`} label="data.py — mask 이진화 (mask_threshold=127)" />
+
+## 검증 분할: 날짜 그룹
+
+파일명에 촬영 날짜가 들어 있었습니다. 주행 영상은 연속 프레임이라 무작위로 나누면 몇 프레임 차이의 거의 같은 장면이 학습과 검증에 동시에 들어갑니다. 그러면 validation 점수가 부풀려집니다.
+
+| 날짜 그룹 | 이미지 수 | 사용 |
+|---|---|---|
+| 0313 | 2,858 | train |
+| 0531 | 358 | train |
+| 0601 | 410 | validation |
+
+<Callout type="warning" title="이 분할의 한계">
+  날짜 그룹이 세 개뿐이라 validation 410장이 전체 주행 조건을 대표하지 못합니다. 장면 누수는 막았지만, validation 점수가 테스트 점수를 잘 예측한다는 보장은 없습니다.
+</Callout>
+
+## 모델과 학습
+
+재구현한 U-Net은 채널 32-64-128-256-512에 skip connection을 둔 구조입니다. 원본 코드가 없어 원본과 같은 구조인지는 확인할 수 없습니다. 학습 설정은 단순하게 시작했습니다.
+
+- 입력 288×512, BCE loss, AdamW, seed 42
+- Dice loss와 TTA는 아직 쓰지 않음 (BCE baseline부터)
+- validation BCE가 가장 낮은 checkpoint 사용
+
+Train loss는 계속 내려갔지만 validation loss는 epoch 3에서 가장 낮았고 이후 올라갔습니다. 과적합 신호로 보고 epoch 3 checkpoint를 썼고, epoch 7에서 학습을 멈췄습니다.
+
+## 점수와 threshold
+
+| 조건 (validation 410장) | 이미지별 Dice 평균 | precision | recall |
+|---|---|---|---|
+| threshold 0.5 | 0.686 | 0.824 | 0.584 |
+| threshold 0.35 | 0.715 | 0.745 | 0.684 |
+
+threshold 0.5에서 recall이 precision보다 크게 낮았습니다. 차선을 잘못 그리기보다 놓치는 쪽이라는 뜻이라 threshold를 0.35로 낮췄습니다.
+
+<Callout type="note">
+  threshold를 고른 데이터와 성능을 보고한 데이터가 같은 validation입니다. 그래서 0.715는 독립 평가 점수가 아닙니다.
+</Callout>
+
+## 제출 형식에서 한 번 더 막혔다
+
+대회 template의 열 이름(`image_id, encoded_pixels`)과 실제 Kaggle validator가 요구하는 열(`filename, rle`)이 달랐습니다. RLE를 행 우선(C-order)으로 읽는지, 위치를 0부터 세는지 1부터 세는지도 문서만으로는 확실하지 않았습니다.
+
+과거 제출 CSV를 테스트 이미지에 다시 겹쳐 보고 C-order, 1-based임을 확인했습니다. 추측한 값을 코드에 박아 두지 않으려고 두 값을 인자로 받게 만들고, 잘못된 값은 바로 실패하게 했습니다.
+
+```python
+# src/lane_segmentation/submission.py (발췌)
+def encode_rle(mask, order, index_base):
+    if order not in ("C", "F"):
+        raise ValueError("RLE order must be 'C' (row-major) or 'F' (column-major)")
+    if index_base not in (0, 1):
+        raise ValueError("RLE index base must be 0 or 1")
+    flattened = (mask > 0).ravel(order=order)
+    if not flattened.any():
+        return "0"
+    transitions = np.diff(np.pad(flattened.astype("int8"), (1, 1)))
+    starts = np.flatnonzero(transitions == 1)
+    lengths = np.flatnonzero(transitions == -1) - starts
+    starts = starts + index_base
+    return " ".join(str(v) for pair in zip(starts.tolist(), lengths.tolist()) for v in pair)
+```
+
+발췌하면서 중간 변수 몇 줄을 합쳤습니다. 원문은 저장소에 있습니다.
+
+<EvidenceLink href={`${SRC}/submission.py`} label="submission.py — RLE 인코딩" />
+
+데이터, 모델 출력 크기, 지표, 제출 형식은 pytest로 테스트를 만들어 두었습니다.
+
+## 두 점수를 직접 비교하기 어려운 이유
+
+재구현 모델은 대회가 끝난 뒤(2025-06-22 종료) 제출해 Public 0.75676, Private 0.75864를 받았습니다.
+
+<Metric
+  scope="같은 대회의 별개 제출 · 0.75676은 대회 종료 후 제출(공식 순위 아님)"
+  items={[
+    { label: 'Kaggle Public · 원본 (2025)', value: '0.69166' },
+    { label: 'Kaggle Public · 재구현 (2026)', value: '0.75676' },
+  ]}
+/>
+
+숫자만 보면 0.065 올랐습니다. 하지만 이것을 "개선 효과"라고 말하기는 어렵습니다.
+
+1. **바뀐 것이 너무 많습니다.** 입력 크기(256×512 → 288×512), loss(BCE + Dice → BCE), TTA(사용 → 미사용), mask 이진화, 검증 분할, checkpoint 기준이 동시에 달라졌습니다.
+2. **원본 코드가 없습니다.** 원본을 다시 돌려 한 가지씩 바꿔 보는 비교를 할 수 없습니다.
+3. **방향도 단순하지 않습니다.** 재구현은 Dice loss와 TTA를 빼고도 점수가 높았습니다. 그렇다고 "Dice와 TTA가 성능을 떨어뜨렸다"고 결론 내릴 근거도 없습니다.
+
+그래서 프로젝트 페이지에서도 두 점수를 "같은 대회의 두 제출"로만 보여주고, 원인은 분리하지 않았다고 적었습니다.
+
+## 실패 프레임에서 배운 것
+
+평균보다 점수가 낮은 프레임이 더 많은 것을 알려줬습니다. validation 410장 중 Dice 0.5 미만이 9장이었고, 가장 낮은 프레임들을 overlay로 보면 패턴이 보였습니다.
+
+- 인접 차선이나 먼 차선을 놓침 — recall이 낮았던 것과 같은 방향
+- 노면이 밝게 바래 차선과 대비가 작은 프레임에서 차선을 거의 찾지 못함
+- 정답 mask에 없는 도로 가장자리 선을 예측함 — 모델 오류인지 라벨 기준 차이인지는 확인하지 못함
+
+<EvidenceLink href={`${REPO}/results/predictions/kaggle-unet-bce`} label="results/predictions — 실패 프레임 overlay" />
+
+## 다음 실험
+
+같은 날짜 그룹 분할을 고정한 채로 BCE + Dice, augmentation, TTA를 하나씩 더해 비교하는 것이 다음 순서입니다. 이번에는 한 번에 하나씩 바꿔서, 점수 차이를 원인과 연결할 수 있게 하려고 합니다.
+
+이 프로젝트에서 가장 크게 바뀐 습관은 숫자를 보고할 때 조건을 함께 적는 것입니다. 대회 중 점수와 종료 후 점수, validation 지표와 Kaggle 점수, 독립 평가와 같은 데이터로 고른 threshold를 섞지 않게 됐습니다.
