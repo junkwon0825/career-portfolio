@@ -1,6 +1,13 @@
 @import "tailwindcss";
 
-@import "pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css";
+/* Pretendard Variable — 사이트에서 쓰는 글자만 남긴 단일 subset (scripts/subset-font.mjs, npm run fonts) */
+@font-face {
+  font-family: "Pretendard Variable";
+  font-weight: 45 920;
+  font-style: normal;
+  font-display: swap;
+  src: url("/fonts/pretendard-subset.woff2") format("woff2-variations"), url("/fonts/pretendard-subset.woff2") format("woff2");
+}
 
 /* 다크 모드는 html[data-theme] 로 제어 (기본: 다크) */
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));

@@ -13,9 +13,11 @@
     "check": "astro check",
     "check:links": "node scripts/check-links.mjs",
     "check:links:external": "node scripts/check-links.mjs --external",
-    "test": "astro check && astro build && node scripts/check-links.mjs",
+    "test": "astro check && astro build && node scripts/check-links.mjs && node scripts/subset-font.mjs --check",
     "data": "node scripts/build-public-data.mjs",
-    "check:release": "node scripts/check-release.mjs"
+    "check:release": "node scripts/check-release.mjs",
+    "fonts": "node scripts/subset-font.mjs",
+    "check:fonts": "node scripts/subset-font.mjs --check"
   },
   "dependencies": {
     "@astrojs/markdown-satteri": "^0.4.10",

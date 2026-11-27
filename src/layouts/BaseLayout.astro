@@ -31,6 +31,7 @@ const ldJson = jsonLd ? JSON.stringify(jsonLd).replace(/</g, '\\u003c') : undefi
     <meta name="description" content={description} />
     <link rel="canonical" href={canonical} />
     {__SITE_NOINDEX__ && <meta name="robots" content="noindex, nofollow" />}
+    <link rel="preload" href="/fonts/pretendard-subset.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="icon" href="/favicon.ico" sizes="32x32" />
     <link rel="sitemap" href="/sitemap-index.xml" />
