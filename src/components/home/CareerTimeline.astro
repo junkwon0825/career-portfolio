@@ -1,0 +1,81 @@
+---
+/**
+ * 성장 흐름. 연도는 프로젝트 수행 시점 기준.
+ * 확인되지 않은 기간(LKA 학기, 미니카 시기)은 '학부'로만 표기한다.
+ */
+type Step = { label: string; href?: string };
+const tracks: { name: string; when: string; steps: Step[]; note?: string }[] = [
+  {
+    name: 'Automotive Foundation',
+    when: '학부',
+    steps: [
+      { label: 'Vehicle Dynamics · Control 과목' },
+      { label: 'LKA Control (Simulink 3인 팀)', href: '/projects/lka-control/' },
+      { label: 'Vision 기반 미니카', href: '/projects/mini-car/' },
+    ],
+  },
+  {
+    name: 'AI Perception',
+    when: '2025',
+    steps: [
+      { label: '자동차 인공지능 수업' },
+      { label: 'PyTorch U-Net' },
+      { label: 'Lane Segmentation (Kaggle)', href: '/projects/lane-segmentation/' },
+    ],
+  },
+  {
+    name: 'AI Systems',
+    when: '2026',
+    steps: [
+      { label: 'Embedding 모델 선정' },
+      { label: 'Vector Search · Local LLM', href: '/projects/council-minutes-ai/' },
+      { label: 'AI Agent 개발 환경', href: '/projects/ai-agent-dev-environment/' },
+    ],
+  },
+  {
+    name: 'Physical AI',
+    when: '2026 –',
+    steps: [
+      { label: 'CARLA 인지 · 판단 · 제어' },
+      { label: 'GPU → Furiosa RNGD NPU', href: '/projects/carla-npu-autonomous-driving/' },
+      { label: 'Smart Factory (진행 중)', href: '/projects/#ongoing' },
+    ],
+    note: '실제 Physical System으로 확장 중',
+  },
+];
+---
+
+<ol class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+  {
+    tracks.map((t, i) => (
+      <li class="rounded-lg border border-line bg-surface p-5">
+        <div class="flex items-baseline justify-between">
+          <span class="font-mono text-xs text-accent">0{i + 1}</span>
+          <span class="font-mono text-xs text-faint">{t.when}</span>
+        </div>
+        <h3 class="mt-2 text-base font-bold text-fg">{t.name}</h3>
+        <ol class="mt-4 space-y-0">
+          {t.steps.map((s, j) => (
+            <li class="relative pl-5">
+              <span
+                aria-hidden="true"
+                class:list={['absolute top-[7px] left-0 h-2 w-2 rounded-full border', s.href ? 'border-accent bg-accent' : 'border-faint bg-transparent']}
+              />
+              {j < t.steps.length - 1 && <span aria-hidden="true" class="absolute top-[17px] left-[3.5px] h-[calc(100%-12px)] w-px bg-line" />}
+              <p class="pb-4 text-sm">
+                {s.href ? (
+                  <a href={s.href} class="text-fg hover:text-accent">
+                    {s.label}
+                  </a>
+                ) : (
+                  <span class="text-muted">{s.label}</span>
+                )}
+              </p>
+            </li>
+          ))}
+        </ol>
+        {t.note && <p class="text-xs font-medium text-warn">{t.note}</p>}
+      </li>
+    ))
+  }
+</ol>

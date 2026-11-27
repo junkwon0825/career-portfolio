@@ -1,0 +1,101 @@
+@import "tailwindcss";
+@import "pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css";
+
+/* 다크 모드는 html[data-theme] 로 제어 (기본: 다크) */
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+:root,
+[data-theme="dark"] {
+  --bg: #0b0e12;
+  --surface: #11161c;
+  --surface-2: #161c23;
+  --border: #232b34;
+  --text: #e6edf3;
+  --muted: #94a0ad;
+  --faint: #6b7785;
+  --accent: #2cc4d9;
+  --accent-soft: rgb(44 196 217 / 0.12);
+  --warn: #f0a04b;
+  --ok: #45c08e;
+  color-scheme: dark;
+}
+
+[data-theme="light"] {
+  --bg: #f6f8fa;
+  --surface: #ffffff;
+  --surface-2: #eef2f5;
+  --border: #d5dde4;
+  --text: #121820;
+  --muted: #4f5b67;
+  --faint: #6a7682;
+  --accent: #0b6f80;
+  --accent-soft: rgb(11 111 128 / 0.1);
+  --warn: #a85a07;
+  --ok: #1d7a55;
+  color-scheme: light;
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-line: var(--border);
+  --color-fg: var(--text);
+  --color-muted: var(--muted);
+  --color-faint: var(--faint);
+  --color-accent: var(--accent);
+  --color-accent-soft: var(--accent-soft);
+  --color-warn: var(--warn);
+  --color-ok: var(--ok);
+  --font-sans: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, "Malgun Gothic", "Apple SD Gothic Neo", system-ui, sans-serif;
+  --font-mono: ui-monospace, "SFMono-Regular", "Cascadia Code", Consolas, "Liberation Mono", monospace;
+}
+
+@layer base {
+  html {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+    word-break: keep-all;
+    overflow-wrap: anywhere;
+  }
+  ::selection {
+    background: var(--accent-soft);
+  }
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 3px;
+    border-radius: 4px;
+  }
+  a {
+    text-underline-offset: 3px;
+  }
+}
+
+@utility container-page {
+  @apply mx-auto w-full max-w-6xl px-5 sm:px-8;
+}
+@utility kicker {
+  @apply font-mono text-xs font-semibold tracking-[0.18em] text-accent uppercase;
+}
+@utility btn-base {
+  @apply inline-flex items-center gap-2 rounded-md border px-4 py-2.5 text-sm font-semibold transition-colors;
+}
+@utility btn-primary {
+  @apply btn-base border-accent bg-accent text-bg hover:opacity-90;
+}
+@utility btn-ghost {
+  @apply btn-base border-line text-fg hover:border-accent hover:text-accent;
+}
+@utility tag {
+  @apply inline-flex items-center rounded border border-line px-2 py-0.5 font-mono text-[11px] text-muted;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+    animation: none !important;
+  }
+}

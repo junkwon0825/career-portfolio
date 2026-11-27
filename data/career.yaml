@@ -1,0 +1,564 @@
+# 자동 생성 파일 — 직접 수정하지 마세요.
+# 원본: 비공개 career.evidence.yaml (scripts/build-public-data.mjs 로 투영)
+# 내부 검증 메타데이터는 포함되지 않습니다.
+
+profile:
+  name_ko: 권준
+  name_en: KWON JUN
+  identity: Mobility AI · Physical AI Engineer
+  tagline: Perception → Reasoning → Control → Real World
+  philosophy: |-
+    자동차 제어에서 AI를 시작했습니다.
+    지금은 시뮬레이션과 Edge AI에서 만든 인지–판단–제어 시스템을 실제 Physical System으로 확장하고 있습니다.
+  github: https://github.com/junkwon0825
+  education:
+    school: 국민대학교
+    major: 자동차IT융합전공
+    status: 4학년 재학 (학사과정)
+    resume_label_ko: 국민대학교 자동차IT융합전공 | 학사과정
+    resume_label_en: B.S. Candidate, Automotive IT Convergence
+  training:
+    - name: Furiosa AI Agent School
+      period: 2026.08 – 2026.12
+      hours: 640
+projects:
+  - slug: carla-npu-autonomous-driving
+    tier: flagship
+    order: 1
+    title: CARLA + Furiosa NPU Autonomous Driving
+    category:
+      - physical_ai
+      - autonomous_driving
+      - computer_vision
+      - edge_ai
+    period: '2026.11'
+    project_type: personal
+    team_size: 1
+    status: active
+    summary: >-
+      CARLA에서 카메라 인지–AEB/LKA 판단–차량 제어까지 이어지는 closed-loop 자율주행 파이프라인을 구현하고, 객체 탐지·차선 분할 모델을 Furiosa RNGD NPU로 포팅해 시스템 지연이
+      제동·차선 유지에 주는 영향을 측정했습니다.
+    problem: NPU에서 모델이 빠르게 돈다는 것과 차량 제어 루프가 안전하게 동작한다는 것은 다른 문제다. 전송·큐 대기를 포함한 전체 지연이 제동 거리와 차선 유지에 미치는 영향을 측정해야 한다.
+    my_role:
+      - NPU 모델 포팅 및 graph rewrite (7개 모델, 74개 compile/run 기록)
+      - GPU/RNGD/replay 공통 InferenceBackend와 비동기 런타임 설계·구현
+      - CARLA 인지·AEB·LKA 통합, AEB+LKA 중재기 구현
+      - 80회 closed-loop 실험 설계, fault injection, 실패 원인 분석
+    architecture: >-
+      CARLA camera → YOLO26n 탐지 / Lane U-Net 분할 (GPU 또는 RNGD) → tracker + Kalman distance → TTC·AEB 상태 머신 / pure-pursuit
+      LKA → arbiter → vehicle control. stale-result gate(0.3 s), GPU failover.
+    technologies:
+      - Python
+      - PyTorch
+      - CARLA 0.9.16
+      - Furiosa RNGD
+      - furiosa-torch
+      - CUDA Graph
+      - YOLO26n
+      - U-Net
+      - Kalman Filter
+      - SSH
+    implementation:
+      - Conv+BN folding, ConvTranspose → 1×1 conv+PixelShuffle 등 CPU 동일성 검증된 rewrite 6종
+      - 다중 모델 NPU 서버 (탐지 furiosa:0 + 차선 furiosa:1), Mode D request coalescing
+      - latest-frame queue, frame-age gate, PRIMARY/FALLBACK/DEGRADED failover
+      - 16 GB RAM 환경에서 memory guard와 단계별 matrix 실행
+      - pytest 기반 테스트 (fake NPU server, AEB/geometry, control 등 13개 파일)
+    experiments:
+      - GPU FP32 vs RNGD BF16 동일 프레임 비교
+      - CUDA Graph 적용 공정 비교 (eager 13.54 ms → 2.60 ms)
+      - 0–250 ms 인지 지연 주입, stale 결과 주입
+      - YOLO26n Multi-PE scaling (1/2/4/8 PE)
+      - W8 (weight-only) compile 및 INT8 W8A8 가능성 검증
+    metrics:
+      - name: RNGD YOLO26n BF16 latency (batch 1)
+        value: 2.0 ms
+        scope: offline_benchmark
+        evidence: npu_bench_bf16.json
+      - name: RNGD vs GPU FP32 recall / precision
+        value: 0.972 / 0.992
+        scope: offline_benchmark
+        evidence: gpu_vs_npu_bf16.json
+      - name: RNGD Lane U-Net BF16 latency
+        value: 2.8 ms
+        scope: offline_benchmark
+        evidence: v3_npu_multimodel_bench.json
+      - name: Lane mask IoU vs GPU FP32
+        value: 0.991–0.998
+        scope: offline_benchmark
+        evidence: v3_lane_correctness_*.json
+      - name: Multi-PE throughput (1→4 PE)
+        value: 537 → 1,762 inf/s
+        scope: offline_benchmark
+        evidence: v2_npu_multistream2.json
+      - name: 원격 왕복 지연 최적화
+        value: 203 → 60 ms
+        scope: offline_benchmark
+        evidence: v2_transport_profile*.json
+      - name: V3 closed-loop
+        value: 80회 주행, 위험 시나리오 36회 충돌 0회
+        scope: simulation
+        evidence: v3_closed_loop*.json
+      - name: GPU failover
+        value: stall 0.54 s / crash 0.11 s, 프레임 손실 0
+        scope: offline_benchmark
+        evidence: v3_failure_engineering.json
+    metric_scope: 시뮬레이션·오프라인 벤치마크. 실차 안전성 의미 없음 (README에 명시)
+    failures:
+      - >-
+        50 km/h 곡선 + 선행차 급제동 시나리오에서 최소 제동 여유가 로컬 GPU 13.7 m, 원격 RNGD 2.1 m. 원인은 AEB parameter가 아니라 원격 NPU 경로의 데이터 노후화(탐지
+        data age p95 121–126 ms vs GPU 30 ms). 충돌은 아니지만 여유가 크게 줄어듦. 후속 과제: NPU 로컬 배치 (README Future Work)
+      - stale 결과 20% 주입 시 보행자 앞 0.33 m 정지
+      - radar fusion이 3종 시나리오 중 2종에서 접근 속도 추정 악화
+      - 반경 39 m 급곡선에서 10회 중 4회 불필요 제동
+      - INT8 연산 속도 향상 없음 (W8 weight-only는 2.00 → 2.35 ms로 오히려 느려짐)
+      - ResNet18, LR-ASPP는 NPU 포팅 실패 → U-Net으로 대체
+    decisions:
+      - CUDA Graph 적용 후 비교해 겉보기 6배 NPU 우위를 1.2–1.4배로 정정
+      - JPEG 전송은 30 ms까지 줄지만 recall 0.89–0.91 하락 → 무손실 경로 채택
+      - 배포 정밀도 BF16 (W8 이득 없음 확인)
+    lessons:
+      - 모델 지연, 요청 왕복 지연, 데이터 나이를 분리해서 봐야 제어 영향이 보인다
+    github: https://github.com/junkwon0825/edge-npu-autonomous-driving
+    report: https://github.com/junkwon0825/edge-npu-autonomous-driving/blob/main/reports/v3_final_report.md
+    demo: assets/demo/v3/demo_v3.mp4
+    web:
+      featured: 1
+      tags:
+        - Autonomous Driving
+        - Computer Vision
+        - Edge AI
+      problem: NPU에서 빠르게 도는 모델이 차량 제어 루프 안에서도 제때 동작하는가
+      role_label: 개인 프로젝트 · 설계 · 구현 · 실험
+      highlight:
+        value: 13.7 m → 2.1 m
+        label: 같은 시나리오에서 로컬 GPU와 원격 RNGD 경로의 최소 제동 여유
+        scope: 시뮬레이션
+      image: carla-brake
+  - slug: council-minutes-ai
+    tier: flagship
+    order: 2
+    title: 의정 이슈 레이더 (Council Minutes AI)
+    category:
+      - ai_agent
+      - retrieval
+      - large_scale_ai
+    period: '2026'
+    project_type: team_competition
+    competition: 2026 DATA·AI 분석 경진대회 (주관 KISTI, 정책지정 문제 국회도서관)
+    team_size: 5
+    leadership_role: 팀장 (Project Lead)
+    status: completed
+    summary: 광역 지방의회 회의록에서 정책 이슈를 찾아 최초 관측 시점, 타 의회 후속 논의, 향후 흐름을 원문 근거와 함께 제시하는 로컬 AI 시스템.
+    problem: 회의록 원문은 외부 전송이 제한되어 상용 LLM API를 쓸 수 없다. 수십만 청크를 로컬에서 임베딩·검색·군집화해야 한다.
+    my_role:
+      - 팀장으로 프로젝트 방향 설정, 역할 분담, 팀 결과 통합
+      - Embedding–Vector Search–Clustering 영역 기술 의사결정 및 구현
+      - 한국어 Embedding 후보 비교·선정 (Arctic vs KURE)
+      - 438,708개 청크 대규모 임베딩 (1,024-dim, RTX 4060 Laptop, 약 39.2 chunks/s)
+      - FAISS 의미 검색 구축, ChromaDB·pgvector 비교
+      - 검색 기반 유사 발언 탐색, Union-Find 군집화, threshold sweep으로 과병합 분석
+      - 로컬 LLM 후보 비교, LLM이 근거만 설명하도록 역할 제한
+    team_scope:
+      - JSON/HTML 정제, 메타데이터 표준화, 부모·자식 청킹
+      - PostgreSQL 17 + pgvector HNSW Dense Retrieval
+      - BM25 + RRF, BGE Cross-Encoder reranking
+      - 이슈 타임라인·향후 논의 예측, Streamlit 화면
+    architecture: >-
+      회의록 정제 → 부모·자식 청킹 → Arctic Korean 임베딩 → pgvector Dense + BM25 → RRF → BGE Cross-Encoder → Union-Find 이슈 군집 →
+      타임라인·예측 → A.X 4.0 Light 7B (Ollama) 근거 설명 Agent
+    technologies:
+      - Python
+      - PyTorch
+      - Hugging Face
+      - Snowflake Arctic Korean Embedding
+      - FAISS
+      - ChromaDB
+      - PostgreSQL
+      - pgvector
+      - BM25
+      - RRF
+      - BGE Cross-Encoder
+      - Ollama
+      - SKT A.X 4.0 Light 7B
+      - Streamlit
+      - Docker Compose
+    implementation:
+      - src/04_embedding.py, 04b/04d/04e — 임베딩 파이프라인
+      - src/05_build_faiss.py, 06_search_v2.py — FAISS 검색
+      - src/07_clustering.py, 26_cluster_threshold_sweep.py, 30_finalize_reviewed_issues.py — 군집화·검수
+      - src/08_llm_issue_labeling.py, agent/local_issue_agent.py — LLM 비교·Agent
+    experiments:
+      - Embedding 후보 비교 (nDCG@10, Precision@10, DirectP@10, MRR, 처리 속도)
+      - raw vs metadata-enriched 텍스트 검색 비교 (enriched가 nDCG@10 −0.0057, 95% CI [−0.0224, 0.0110])
+      - ChromaDB vs pgvector 질의 지연 비교
+      - 로컬 LLM 비교 (인용 밀도, 미끼 질문 거절 등)
+    metrics:
+      - name: Embedding 비교 nDCG@10 (Arctic
+        value: '0.8969'
+        scope: model_comparison
+        compare: KURE 0.8657
+        owner: personal
+      - name: 논의 지속 여부 F1 (active_ratio_baseline)
+        value: '0.8814'
+        scope: team_backtest
+        compare: 직전월 baseline 0.8193
+        owner: team
+    metric_scope: nDCG는 임베딩 후보 비교 실험 결과이며 시스템 전체 검색 성능이 아님. F1은 팀 결과, 선정 모델은 규칙 기반 baseline
+    failures:
+      - 군집 threshold를 낮추면 서로 다른 이슈가 과병합 → Seed 기준·중복 제거·사람 검수 추가
+      - 메타데이터를 덧붙인 enriched 텍스트가 검색 성능을 높이지 못함
+    decisions:
+      - 외부 전송 제한 → 로컬 임베딩·로컬 LLM 구조
+      - FAISS/ChromaDB로 검증 후 메타데이터 필터·SQL 집계 때문에 pgvector 최종 채택
+      - LLM은 예측 결과를 바꾸지 않고 근거를 설명하는 역할로 제한
+      - 최종 LLM SKT A.X 4.0 Light 7B (Qwen3 8B는 후보 비교로만 언급)
+    lessons:
+      - 메타데이터를 더 넣는다고 검색이 좋아지지 않는다. 평가셋으로 확인해야 한다
+    github: https://github.com/junkwon0825/council-minutes-ai
+    report: https://github.com/junkwon0825/council-minutes-ai/blob/main/CONTRIBUTIONS.md
+    presentation: https://github.com/junkwon0825/council-minutes-ai/blob/main/presentation/의정이슈레이더_최종발표.pdf
+    web:
+      featured: 2
+      tags:
+        - AI Agent
+        - Retrieval
+        - Vector Search
+      problem: 외부 API 없이 43만 청크의 회의록에서 정책 이슈와 근거를 찾는 로컬 AI 시스템
+      role_label: 5인 팀 · Project Lead
+      highlight:
+        value: '0.8969'
+        label: 임베딩 후보 비교 nDCG@10 (Arctic 선정, KURE 0.8657)
+        scope: 모델 선정 실험
+  - slug: ai-agent-dev-environment
+    tier: flagship
+    order: 3
+    title: AI Agent Development Environment
+    category:
+      - ai_agent
+      - mlops
+    period: 2026.11 –
+    project_type: personal
+    team_size: 1
+    status: active
+    summary: >-
+      Codex·Kiro·Claude Code를 역할과 브랜치로 분리하고, LangGraph 기반 Planner–Researcher–Builder–Reviewer workflow에 human approval
+      gate, 공유 지식베이스, 구조화된 handoff를 붙인 개발 환경.
+    problem: Coding Agent가 만든 결과를 그대로 쓰면 검증되지 않은 코드와 수치가 쌓인다. 역할 분리와 검증 절차가 필요하다.
+    my_role:
+      - 전체 구조 설계 및 구현
+    architecture: >-
+      User Task → Planner → Researcher → Builder → Reviewer → Human Approval → Git. Agent별 git worktree (codex-dev /
+      kiro-dev / claude-dev), 읽기 전용 MCP 지식 서버, handoff schema.
+    technologies:
+      - Python 3.12
+      - LangGraph
+      - Ollama
+      - Codex
+      - Kiro
+      - Claude Code
+      - Git worktree
+      - MCP
+      - pytest
+      - ruff
+      - GitHub Actions
+    implementation:
+      - agent_lab — graph, nodes, approval(risk 분류), tracking, evidence, checkpoint
+      - knowledge_mcp — jun-ai-knowledge 읽기 전용 stdio MCP 서버
+      - lab_handoff — handoff 모델·CLI·schema, 사용자 승인 후 publish
+      - skills/ 공통 playbook → 도구별 adapter 자동 생성 (scripts/sync_skills.py)
+      - fake LLM 기반 pytest 18개 파일
+    failures:
+      - Kiro CLI 미설치로 Kiro 역할을 다른 Agent가 대신 수행한 문제 발견 → KIRO_UNAVAILABLE 정책 도입 진행 중
+    decisions:
+      - 위험 작업(deploy, 결제, 삭제, 외부 변경, secrets, 코드 실행)은 승인 없이 진행 불가
+      - 지식베이스는 읽기 전용, 쓰기는 사용자 승인 후 새 파일만
+    lessons:
+      - AI가 얼마나 많이 만드는지보다 무엇을 근거로 통과시키는지가 중요하다
+    web:
+      featured: 3
+      tags:
+        - Agent Engineering
+        - LangGraph
+        - Coding Agent
+      problem: Coding Agent가 만든 결과를 무엇을 근거로 통과시킬 것인가
+      role_label: 개인 프로젝트 · 비공개 저장소
+      highlight:
+        value: 1 / 5
+        label: Reviewer 지적 중 근거 확인 후 수용한 건수 (4건은 근거로 기각)
+        scope: CARLA 프로젝트 리뷰
+    metrics: []
+  - slug: lka-control
+    tier: strong
+    order: 4
+    title: LKA Control — Dual PID & Stateflow
+    category:
+      - automotive
+      - control
+    project_type: university_team
+    team_size: 3
+    leadership_role: LKA 제어 시스템 구현 주도
+    status: completed
+    summary: >-
+      MATLAB/Simulink·Stateflow로 차선 중앙 유지 제어 시스템을 구현하고, 직선·S-Curve·좌우회전·U-Turn 시나리오에서 Lateral Offset과 Yaw Error를 검증한 3인
+      팀 프로젝트.
+    problem: 차량이 차선 중앙을 유지하도록 Lateral Offset과 Relative Yaw Angle을 동시에 줄인다.
+    my_role:
+      - MATLAB/Simulink 기반 LKA 제어 시스템 구현 주도
+      - Bicycle Model, Lateral·Yaw Dual PID, Stateflow gain scheduling 구성
+      - 주행 시나리오별 제어 응답 검증
+    architecture: Driving Scenario → Lane Sensor → Error Calculator → Lateral PID + Yaw PID → Steering → Vehicle Model
+    technologies:
+      - MATLAB
+      - Simulink
+      - Stateflow
+      - Bicycle Model
+      - PID Control
+    experiments:
+      - 직선
+      - S-Curve
+      - 좌우회전
+      - U-Turn
+    metrics:
+      - name: Lateral Offset 범위
+        value: +10.67 / −13.64 cm
+        scope: simulation
+        owner: team
+      - name: Yaw Error 범위
+        value: +5.53 / −4.64°
+        scope: simulation
+        owner: team
+    metric_scope: 시뮬레이션 팀 결과
+    github: https://github.com/junkwon0825/Project_First_Job/tree/main/05_LKAS_Project
+    related:
+      reconstruction: https://github.com/junkwon0825/Autonomous-Driving/tree/main/lkas-control-mini-car
+      reconstruction_note: >-
+        2026년 MATLAB 재구성 (선형 Dynamic Bicycle Model, 이산 PID, anti-windup, 7개 시나리오, 자동 검사). Simulink/Stateflow 미포함. 원본 수치와
+        섞지 않음.
+    web:
+      featured: 4
+      tags:
+        - Vehicle Control
+        - MATLAB/Simulink
+      problem: Lateral Offset과 Yaw Error를 함께 줄이는 차선 유지 제어기
+      role_label: 학부 3인 팀 · 구현 주도
+      highlight:
+        value: +10.67 / −13.64 cm
+        label: 주행 시나리오 전체의 Lateral Offset 최대 · 최소
+        scope: 시뮬레이션 · 팀 결과
+  - slug: lane-segmentation
+    tier: strong
+    order: 5
+    title: Lane Segmentation (Kaggle)
+    category:
+      - computer_vision
+      - perception
+    period: 2025.05 – 2025.06
+    project_type: course_competition
+    status: completed
+    summary: PyTorch U-Net 기반 차선 Binary Semantic Segmentation. 이후 학습·추론 파이프라인을 다시 정리해 성능 개선.
+    problem: 1280×720 주행 영상에서 차선 픽셀을 분할한다 (lane foreground 약 4.28%).
+    my_role:
+      - U-Net 구현, 학습·검증 파이프라인 구성
+      - '2026 개선 버전: 날짜 그룹 holdout, Kaggle RLE 제출 형식 검증, 시각화'
+    architecture: RGB → U-Net (32-64-128-256-512, skip connection) → 1채널 logits → threshold → RLE
+    technologies:
+      - Python
+      - PyTorch
+      - U-Net
+    metrics:
+      - name: Kaggle Public (원본)
+        value: '0.69166'
+        scope: competition_public
+        setting: 256×512, BCE+Dice, Flip TTA, Early Stopping
+      - name: Kaggle Private (원본)
+        value: '0.69043'
+        scope: competition_private
+      - name: Kaggle Public (개선
+        value: '0.75676'
+        scope: post_deadline_submission
+        setting: 288×512, BCE, AdamW, 날짜 그룹 holdout
+      - name: Kaggle Private (개선
+        value: '0.75864'
+        scope: post_deadline_submission
+    metric_scope: 두 수치는 별개 제출. 0.75676은 대회 종료(2025-06-22) 후 제출
+    failures:
+      - 일부 프레임 Dice 0.144 수준 실패 (results/predictions/failure_*)
+    decisions:
+      - 같은 날짜 시퀀스가 train/validation에 나뉘지 않도록 날짜 그룹 분할
+    github: https://github.com/junkwon0825/Autonomous-Driving/tree/main/lane-segmentation
+    web:
+      featured: 5
+      tags:
+        - Computer Vision
+        - PyTorch
+      problem: 주행 영상에서 픽셀의 4.28%뿐인 차선을 분할
+      role_label: 자동차 인공지능 수업 프로젝트
+      highlight:
+        value: 0.69166 → 0.75676
+        label: 원본 Kaggle Public과 이후 개선 버전의 종료 후 제출 Public
+        scope: 별개 제출
+      image: lane-overlay
+  - slug: port-vessel-matching
+    tier: strong
+    order: 6
+    title: Port Vessel Matching AI
+    category:
+      - retrieval
+      - entity_matching
+      - ml
+    period: '2026'
+    project_type: team_competition
+    competition: 2026 항만 문제해결을 위한 AI 기술 공모전 (해양수산부 주최, 데이콘 운영)
+    team_size: 3
+    status: completed
+    summary: 불완전한 항만 입출항 기록을 78,595척 선박 카탈로그의 vessel_id와 연결하는 2단계 검색 시스템. 처음 접한 Entity Matching 문제를 기능 단위로 나눠 3인이 나누어 해결.
+    problem: 한글·영문 표기 차이, 철자 변형, 동명 선박, 톤수 오차·결측 속에서 정확한 선박 하나를 찾는다.
+    my_role:
+      - 3인 팀으로 Retrieval–Feature–Ranking 파이프라인을 역할 분담해 구현
+      - 후보 검색과 모델링 실험, 검증 과정에 참여 (전체 ML pipeline을 이해하고 구현·수정·실험)
+    team_scope:
+      - vessel_id-disjoint Holdout 설계
+      - Character TF-IDF Candidate Retrieval
+      - 40개 Pair Feature Engineering
+      - Hard Negative Mining
+      - LightGBM LambdaRank
+      - Language Hybrid Strategy
+      - Offline Validation / Submission Pipeline (인터넷 차단 평가 서버용 단일 추론 스크립트)
+    architecture: 입력 기록 → Char TF-IDF 후보 600개 → 40 pair features → (한글) LambdaRank / (비한글) 검색 1순위
+    technologies:
+      - Python
+      - scikit-learn TF-IDF
+      - RapidFuzz
+      - LightGBM LambdaRank
+    experiments:
+      - 후보 수 vs Recall
+      - 언어별 전략 비교
+    metrics:
+      - name: Candidate Recall@600
+        value: '0.9951'
+        scope: local_holdout
+      - name: Top-1 Accuracy
+        value: '0.8870'
+        scope: local_holdout
+      - name: 한글 / 비한글 Accuracy
+        value: 0.5785 / 0.9206
+        scope: local_holdout
+      - name: Local Weighted Score (0.7×한글 + 0.3×비한글)
+        value: '0.6811'
+        scope: local_holdout
+    metric_scope: 선박 ID가 겹치지 않는 Local Holdout Validation (검증 2,470행). 리더보드 점수 아님
+    failures:
+      - 한글 기록 정확도 0.5785로 비한글 대비 크게 낮음
+    decisions:
+      - 언어별로 강한 방법이 달라 Language Hybrid 채택
+      - 랜덤 분할 대신 선박 단위 holdout으로 누수 차단
+    lessons:
+      - 좋은 모델보다 누수 없는 검증 구조와 문제 정의가 먼저다
+    github: https://github.com/junkwon0825/port-vessel-matching-ai
+    report: https://github.com/junkwon0825/port-vessel-matching-ai/blob/main/docs/EXPERIMENTS.md
+    presentation: https://github.com/junkwon0825/port-vessel-matching-ai/blob/main/presentation/Port_Vessel_Matching_AI_Portfolio.pdf
+    web:
+      tags:
+        - Entity Matching
+        - Learning-to-Rank
+      problem: 불완전한 입출항 기록을 78,595척 선박 카탈로그의 vessel_id와 연결
+      role_label: 3인 팀
+      highlight:
+        value: '0.9951'
+        label: Candidate Recall@600
+        scope: Local Holdout Validation
+  - slug: mini-car
+    tier: strong
+    order: 7
+    title: Vision-based Mini Car
+    category:
+      - embedded
+      - physical_system
+      - computer_vision
+    status: completed
+    summary: Raspberry Pi 5와 카메라로 차선을 실시간 인식하고, 차선 중심 편차로 좌·우 모터 속도를 PWM으로 조절해 라인을 따라 주행하는 소형 차량.
+    problem: 카메라 영상만으로 소형 차량이 차선을 따라 주행하게 한다.
+    architecture: Picamera2 → Gray/Blur → Canny Edge → 좌·우 차선 중심 → 편차 정규화·deadband → PWM 차등 → DC Motor
+    technologies:
+      - Raspberry Pi 5
+      - Picamera2
+      - OpenCV
+      - Python
+      - PWM
+    decisions:
+      - Hailo-8L YOLO segmentation은 검토·환경 구성 단계까지. 최종 주행 경로는 Canny 기반
+    github: https://github.com/junkwon0825/Autonomous-Driving/blob/main/lkas-control-mini-car/docs/mini-car-project.md
+    web:
+      tags:
+        - Embedded Vision
+        - OpenCV
+      problem: 카메라 영상만으로 소형 차량이 차선을 따라 주행
+      role_label: 학부
+      image: mini-car
+    metrics: []
+    hardware:
+      - raspberry_pi
+      - camera_picamera2
+      - opencv_canny
+      - pwm_control
+      - motor_driver
+      - dc_motor_4wd
+  - slug: smart-factory-npu
+    tier: ongoing
+    order: 8
+    title: Smart Factory + NPU
+    category:
+      - physical_ai
+      - robotics
+      - edge_ai
+    period: 2026.11 –
+    project_type: training_team
+    team_size: 5
+    status: in_progress
+    summary: Unity 공장 환경에서 다수 AMR과 LLM Agent로 이상 상황에 대응하는 Physical AI 팀 프로젝트 (진행 중).
+    problem: 평상시 공장 상황은 GPU, 화재·누수 등 사건 대응은 NPU로 처리하는 구조 (계획)
+    team_scope:
+      - Unity/Blender 공장 맵
+      - AMR
+      - 인지 모델
+      - LLM Agent
+    technologies:
+      - Unity
+      - Furiosa RNGD
+    web:
+      tags:
+        - Physical AI
+        - Robotics
+        - Edge AI
+      problem: Unity 공장 환경의 AMR과 LLM Agent로 이상 상황에 대응
+      role_label: 5인 팀 · 역할 확정 중
+    metrics: []
+  - slug: automotive-software-engineering
+    tier: supporting
+    title: Automotive Software Engineering / ISO 26262 기초
+    summary: 요구사항–설계–구현–검증 추적성과 V-Model을 학습하고 LKAS·Lane Seg 프로젝트에 적용
+    github: https://github.com/junkwon0825/Autonomous-Driving/blob/main/docs/automotive-software-engineering.md
+    note: ISO 26262 인증·ASPICE 평가·기능안전 적합성은 주장하지 않음
+  - slug: can-dbc
+    tier: supporting
+    title: CAN / DBC Multi-ECU 시뮬레이션
+    period: 2026.10 –
+    summary: python-can 기반 송수신, DBC 디코딩, 다중 ECU(파워트레인·조향·배터리·바디) 시뮬레이션과 safety layer를 둔 차량 tool router
+    github: https://github.com/junkwon0825/Autonomous-Driving/tree/main/01_can_basics
+other_experience:
+  - title: Flitto HTML 검수
+    period: 2025.08 – 2025.09
+    section: 기타 경험
+  - title: 학생 튜터 / 수학 과외
+    period: 2022.04 – 2025.05
+    section: 기타 경험
+  - title: 축구 중앙동아리 총무 (약 50명)
+    section: 활동
+certifications:
+  - 한국사능력검정시험 1급 (2025.01)
+  - 6시그마 Black Belt, 한국자격증협회 (2025.10)
+  - 기업생산관리자 1급, 한국자격증협회 (2025.10)
+languages:
+  - OPIc IM2 (2025.10)
+  - TOEIC 680 (2025.02)

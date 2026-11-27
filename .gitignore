@@ -1,0 +1,42 @@
+# build output
+dist/
+# generated types
+.astro/
+
+# dependencies
+node_modules/
+
+# logs
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+*.log
+
+# environment variables / secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# 내부 작업 문서 (감사 결과·개인정보 포함) — 공개 저장소에 올리지 않음
+docs/
+
+# 비공개 취업 데이터는 이 저장소 밖(C:\projects\career-private)에서만 관리
+career-private/
+**/career-private/**
+
+# local / temporary
+.vercel/
+.cache/
+tmp/
+*.tmp
+*.bak
+qa/
+screenshots/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.idea/

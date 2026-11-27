@@ -1,0 +1,37 @@
+---
+/**
+ * Hero 우측 패널: Perception → Reasoning → Control → Physical System 각 단계에
+ * 실제로 해본 것을 연결한다. 실물 단계는 현재 범위를 그대로 표시한다.
+ */
+const stages = [
+  { key: 'Perception', items: ['U-Net 차선 분할', 'YOLO26n 객체 탐지'], href: '/projects/lane-segmentation/' },
+  { key: 'Reasoning', items: ['TTC 기반 AEB 판단', '로컬 LLM Agent'], href: '/projects/carla-npu-autonomous-driving/' },
+  { key: 'Control', items: ['LKA Lateral·Yaw PID', '미니카 PWM 조향'], href: '/projects/lka-control/' },
+  { key: 'Physical System', items: ['소형 실물 미니카', 'Smart Factory (진행 중)'], href: '/projects/mini-car/', partial: true },
+];
+---
+
+<div class="rounded-lg border border-line bg-surface p-5" aria-label="지금까지 다뤄본 시스템 단계">
+  <div class="mb-4 flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+    <span class="font-mono text-[11px] tracking-widest text-faint uppercase">signal chain</span>
+    <span class="font-mono text-[11px] text-faint">simulation + small-scale hardware</span>
+  </div>
+  <ol class="space-y-2">
+    {
+      stages.map((s, i) => (
+        <li>
+          <a href={s.href} class="group flex items-start gap-3 rounded-md border border-line bg-bg/40 p-3 hover:border-accent">
+            <span class:list={['mt-0.5 font-mono text-xs', s.partial ? 'text-warn' : 'text-accent']}>0{i + 1}</span>
+            <span class="flex-1">
+              <span class="block text-sm font-semibold text-fg group-hover:text-accent">{s.key}</span>
+              <span class="mt-0.5 block text-xs text-muted">{s.items.join(' · ')}</span>
+            </span>
+          </a>
+        </li>
+      ))
+    }
+  </ol>
+  <p class="mt-4 text-xs leading-relaxed text-faint">
+    CARLA는 시뮬레이션이고, 실물 경험은 소형 미니카까지입니다. 실제 Physical System으로의 확장은 진행 중인 방향입니다.
+  </p>
+</div>

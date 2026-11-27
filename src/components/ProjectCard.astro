@@ -1,0 +1,78 @@
+---
+import { Image } from 'astro:assets';
+import type { Project } from '../lib/career';
+import { githubUrl, periodLabel, teamLabel } from '../lib/career';
+import { PROJECT_IMAGES } from '../lib/images';
+
+interface Props {
+  project: Project;
+  /** wide: 이미지 좌측 + 내용 우측 (대표 프로젝트 1개용) */
+  variant?: 'default' | 'wide';
+  showImage?: boolean;
+  headingLevel?: 'h2' | 'h3';
+}
+
+const { project: p, variant = 'default', showImage = true, headingLevel = 'h3' } = Astro.props;
+const Heading = headingLevel;
+const web = p.web!;
+const img = showImage && web.image ? PROJECT_IMAGES[web.image] : undefined;
+const gh = githubUrl(p);
+const period = periodLabel(p);
+const team = teamLabel(p);
+const ongoing = p.status === 'in_progress';
+const detail = ongoing ? undefined : `/projects/${p.slug}/`;
+const wide = variant === 'wide' && img;
+---
+
+<article
+  class:list={[
+    'flex h-full overflow-hidden rounded-lg border border-line bg-surface transition-colors hover:border-accent/60',
+    wide ? 'flex-col lg:flex-row' : 'flex-col',
+  ]}
+>
+  {
+    img && (
+      <div class:list={['overflow-hidden border-line bg-bg', wide ? 'aspect-[16/9] border-b lg:w-[52%] lg:self-center lg:border-r lg:border-b-0' : 'aspect-[16/9] border-b']}>
+        <Image
+          src={img.src}
+          alt={img.alt}
+          widths={wide ? [640, 1000] : [480, 800]}
+          sizes={wide ? '(min-width: 1024px) 580px, 100vw' : '(min-width: 768px) 50vw, 100vw'}
+          class="h-full w-full object-cover"
+        />
+      </div>
+    )
+  }
+  <div class="flex flex-1 flex-col p-5 sm:p-6">
+    <div class="mb-3 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted">
+      {ongoing && <span class="rounded bg-warn/15 px-1.5 py-0.5 font-mono text-[11px] text-warn">Ongoing</span>}
+      <span>{web.role_label}</span>
+      {period && <span class="text-faint">· {period}</span>}
+      {team && !web.role_label.includes(team) && <span class="text-faint">· {team}</span>}
+    </div>
+
+    <Heading class:list={['leading-snug font-bold text-fg', wide ? 'text-xl sm:text-2xl' : 'text-lg']}>
+      {detail ? <a href={detail} class="hover:text-accent">{p.title}</a> : p.title}
+    </Heading>
+    <p class="mt-2 text-sm leading-relaxed text-muted">{web.problem}</p>
+
+    {
+      web.highlight && (
+        <div class="mt-4 rounded-md border border-line bg-bg/50 p-3">
+          <p class="font-mono text-xl font-bold text-accent">{web.highlight.value}</p>
+          <p class="mt-1 text-xs leading-relaxed text-muted">{web.highlight.label}</p>
+          <p class="mt-1.5 text-[11px] font-medium text-faint">기준 · {web.highlight.scope}</p>
+        </div>
+      )
+    }
+
+    <ul class="mt-4 flex flex-wrap gap-1.5" aria-label="기술 태그">
+      {web.tags.map((t) => <li class="tag">{t}</li>)}
+    </ul>
+
+    <div class="mt-auto flex gap-4 pt-5 text-sm font-semibold">
+      {detail && <a href={detail} class="text-accent hover:underline">상세보기<span class="sr-only">: {p.title}</span></a>}
+      {gh && <a href={gh} class="text-muted hover:text-fg" rel="noopener">GitHub<span class="sr-only">: {p.title} 저장소</span></a>}
+    </div>
+  </div>
+</article>
