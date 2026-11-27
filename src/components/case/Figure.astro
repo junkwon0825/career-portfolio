@@ -1,0 +1,33 @@
+---
+import { Image } from 'astro:assets';
+import type { ImageMetadata } from 'astro';
+interface Props {
+  src: ImageMetadata;
+  alt: string;
+  caption: string;
+  source?: string;
+  sourceHref?: string;
+}
+const { src, alt, caption, source, sourceHref } = Astro.props;
+---
+
+<figure class="not-prose my-6 overflow-hidden rounded-lg border border-line bg-surface">
+  <Image src={src} alt={alt} widths={[640, 1000, 1400]} sizes="(min-width: 1024px) 860px, 100vw" class="w-full bg-white" />
+  <figcaption class="flex flex-wrap items-baseline justify-between gap-2 border-t border-line px-4 py-3 text-xs text-muted">
+    <span>{caption}</span>
+    {
+      source && (
+        <span class="text-faint">
+          출처 ·{' '}
+          {sourceHref ? (
+            <a href={sourceHref} class="underline hover:text-accent" rel="noopener">
+              {source}
+            </a>
+          ) : (
+            source
+          )}
+        </span>
+      )
+    }
+  </figcaption>
+</figure>

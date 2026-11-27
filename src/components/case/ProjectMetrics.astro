@@ -1,0 +1,39 @@
+---
+/** career.yaml 의 metrics 를 그대로 표시 (SSOT). scope 를 함께 보여준다. */
+import { getProject } from '../../lib/career';
+interface Props {
+  slug: string;
+  repo?: string; // evidence 파일명을 repo 링크로 연결할 기준 URL
+}
+const { slug, repo } = Astro.props;
+const p = await getProject(slug);
+const scopeLabel: Record<string, string> = {
+  offline_benchmark: '오프라인 벤치마크',
+  simulation: 'CARLA 시뮬레이션',
+  model_comparison: '모델 비교 실험',
+  team_backtest: '팀 결과 · backtest',
+  local_holdout: 'Local Holdout Validation',
+  competition_public: 'Kaggle Public',
+  competition_private: 'Kaggle Private',
+  post_deadline_submission: '종료 후 제출',
+};
+const evidenceHref = (e?: string) => (repo && e && !e.includes('*') ? `${repo}/blob/main/reports/evidence/${e}` : undefined);
+---
+
+<ul class="not-prose my-6 grid gap-3 sm:grid-cols-2">
+  {
+    (p.metrics ?? []).map((m) => {
+      const href = evidenceHref(m.evidence);
+      return (
+        <li class="rounded-lg border border-line bg-surface p-4">
+          <p class:list={['text-lg font-bold text-accent', /[가-힣]/.test(m.value) ? '' : 'font-mono']}>{m.value}</p>
+          <p class="mt-1 text-sm text-fg">{m.name}</p>
+          <p class="mt-1.5 flex flex-wrap gap-x-2 text-[11px] text-faint">
+            <span>기준 · {scopeLabel[m.scope ?? ''] ?? m.scope}</span>
+            {m.evidence && (href ? <a href={href} class="underline hover:text-accent" rel="noopener">{m.evidence}</a> : <span>{m.evidence}</span>)}
+          </p>
+        </li>
+      );
+    })
+  }
+</ul>

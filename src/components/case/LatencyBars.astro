@@ -1,0 +1,59 @@
+---
+/**
+ * 지연 막대 비교. 값은 MDX 에서 근거 파일과 함께 넘긴다 (컴포넌트에 수치 없음).
+ * max 기준으로 폭을 정한다. 범위 값(예: 2–3)은 표시는 문자열, 폭은 value 로.
+ */
+interface Bar {
+  label: string;
+  value: number;
+  display: string;
+  tone?: 'ok' | 'warn' | 'accent';
+}
+interface Props {
+  title: string;
+  unit?: string;
+  bars: Bar[];
+  source?: string;
+  sourceHref?: string;
+}
+const { title, unit = 'ms', bars, source, sourceHref } = Astro.props;
+const max = Math.max(...bars.map((b) => b.value));
+const color = { ok: 'bg-ok', warn: 'bg-warn', accent: 'bg-accent' } as const;
+---
+
+<figure class="not-prose my-6 rounded-lg border border-line bg-surface p-4 sm:p-5">
+  <figcaption class="mb-4 text-sm font-bold text-fg">{title}</figcaption>
+  <dl class="space-y-3">
+    {
+      bars.map((b) => (
+        <div class="grid grid-cols-[minmax(0,1fr)] gap-1 sm:grid-cols-[13rem_minmax(0,1fr)] sm:items-center sm:gap-3">
+          <dt class="text-xs text-muted">{b.label}</dt>
+          <dd class="flex items-center gap-2">
+            <span
+              class:list={['block h-3 rounded-sm', color[b.tone ?? 'accent']]}
+              style={`width: max(4px, ${(b.value / max) * 82}%)`}
+              aria-hidden="true"
+            />
+            <span class="shrink-0 font-mono text-xs font-semibold text-fg">
+              {b.display} {unit}
+            </span>
+          </dd>
+        </div>
+      ))
+    }
+  </dl>
+  {
+    source && (
+      <p class="mt-4 text-[11px] text-faint">
+        근거 ·{' '}
+        {sourceHref ? (
+          <a href={sourceHref} class="underline hover:text-accent" rel="noopener">
+            {source}
+          </a>
+        ) : (
+          source
+        )}
+      </p>
+    )
+  }
+</figure>

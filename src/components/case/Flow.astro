@@ -1,0 +1,50 @@
+---
+/**
+ * 단계 흐름 다이어그램. 데스크톱은 가로, 모바일은 세로로 쌓인다 (390px에서도 깨지지 않음).
+ * tone: hot(강조) / warn(지연·위험 구간) / base
+ */
+export interface Step {
+  label: string;
+  sub?: string;
+  tone?: 'base' | 'hot' | 'warn';
+}
+interface Props {
+  title: string;
+  caption?: string;
+  steps: Step[];
+  tone?: 'base' | 'warn';
+}
+const { title, caption, steps, tone = 'base' } = Astro.props;
+---
+
+<figure class:list={['not-prose my-6 rounded-lg border p-4 sm:p-5', tone === 'warn' ? 'border-warn/40 bg-warn/5' : 'border-line bg-surface']}>
+  <figcaption class="mb-4 flex flex-wrap items-baseline justify-between gap-2">
+    <span class:list={['text-sm font-bold', tone === 'warn' ? 'text-warn' : 'text-fg']}>{title}</span>
+    {caption && <span class="text-xs text-faint">{caption}</span>}
+  </figcaption>
+  <ol class="flex flex-col items-stretch gap-1.5 lg:flex-row lg:items-stretch lg:gap-0">
+    {
+      steps.map((s, i) => (
+        <li class="flex flex-col items-stretch lg:flex-1 lg:flex-row lg:items-center">
+          <div
+            class:list={[
+              'flex-1 rounded-md border px-2 py-2.5 text-center [overflow-wrap:normal]',
+              s.tone === 'hot' && 'border-accent bg-accent-soft',
+              s.tone === 'warn' && 'border-warn/60 bg-warn/10',
+              (!s.tone || s.tone === 'base') && 'border-line bg-bg/50',
+            ]}
+          >
+            <span class="block text-[12.5px] leading-snug font-semibold text-fg">{s.label}</span>
+            {s.sub && <span class="mt-0.5 block font-mono text-[10.5px] leading-snug text-muted">{s.sub}</span>}
+          </div>
+          {i < steps.length - 1 && (
+            <span aria-hidden="true" class="self-center py-0.5 text-faint lg:px-1.5 lg:py-0">
+              <span class="lg:hidden">↓</span>
+              <span class="hidden lg:inline">→</span>
+            </span>
+          )}
+        </li>
+      ))
+    }
+  </ol>
+</figure>

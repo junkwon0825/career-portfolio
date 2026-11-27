@@ -1,0 +1,347 @@
+---
+project: carla-npu-autonomous-driving
+subtitle: 카메라 인지부터 AEB·LKA 제어, Furiosa RNGD NPU 추론까지 하나의 폐루프로 연결하고, 지연이 제동 결과에 주는 영향을 측정한 개인 프로젝트
+status: V3 release candidate · 시뮬레이션 연구 프로토타입
+question: NPU에서 2 ms에 끝나는 인지 모델이, 카메라 프레임이 들어와 제동 명령이 나가는 폐루프 안에서도 제때 쓰이는가?
+disclaimer: CARLA 시뮬레이션 기반 연구 프로토타입입니다. 실제 차량용 제품이 아니며 실시간성이나 기능 안전을 보장하지 않습니다. 시험 시나리오에서 충돌이 없었다는 결과가 일반적인 안전성을 뜻하지 않습니다.
+---
+
+import Flow from '../../components/case/Flow.astro';
+import DataAgeDiagram from '../../components/case/DataAgeDiagram.astro';
+import LatencyBars from '../../components/case/LatencyBars.astro';
+import VersionTimeline from '../../components/case/VersionTimeline.astro';
+import FailureItem from '../../components/case/FailureItem.astro';
+import Compare from '../../components/case/Compare.astro';
+import Figure from '../../components/case/Figure.astro';
+import ProjectMetrics from '../../components/case/ProjectMetrics.astro';
+import ProjectRole from '../../components/case/ProjectRole.astro';
+import curveLane from '../../assets/projects/carla-curve-lane.png';
+import failover from '../../assets/projects/carla-failover.png';
+
+export const REPO = 'https://github.com/junkwon0825/edge-npu-autonomous-driving';
+
+## 01. 개요
+
+CARLA 시뮬레이터에서 카메라 영상으로 차량·보행자와 차선을 인지하고, TTC 기반 AEB와 차선 유지(LKA)로 차량을 제어하는 폐루프 자율주행 파이프라인입니다.
+
+인지 모델(YOLO26n 객체 탐지, 차선 U-Net)은 Furiosa RNGD NPU로 포팅해 GPU와 같은 프레임으로 결과를 비교했습니다. 그다음 원격 NPU를 실제 주행 루프에 넣고, 제동과 차선 유지 결과가 어떻게 달라지는지 측정했습니다.
+
+> NPU 연산은 2–3 ms였지만, 원격 경로를 거친 탐지 결과는 제어기가 사용할 때 p95 기준 121–126 ms 전의 장면이었습니다. 같은 시나리오에서 최소 제동 여유가 13.7 m에서 2.1 m로 줄었습니다. 자세한 내용은 [09. 실패 분석](#09-실패-분석)에 정리했습니다.
+
+## 02. 문제
+
+NPU 벤치마크에서 모델이 빠르다는 것과, 그 모델이 차량 제어 루프 안에서 제때 쓰인다는 것은 다른 문제입니다. 제어기가 쓰는 결과에는 모델 연산 시간뿐 아니라 프레임 전송, 대기, 결과 회신 시간이 모두 들어갑니다.
+
+버전마다 답하려던 질문은 다음과 같았습니다.
+
+- **V1** — 카메라 인지만으로 폐루프 AEB가 동작하는가. NPU 결과는 GPU와 같은가.
+- **V2** — 낮은 모델 지연을 낮고 예측 가능한 제어 지연으로 바꾸려면 런타임을 어떻게 설계해야 하는가.
+- **V3** — 원격 RNGD 다중 모델 경로가 폐루프 제어에 충분히 신선한 인지를 주는가. 아니라면 어디서 무너지는가.
+
+## 03. 내 역할
+
+<ProjectRole slug="carla-npu-autonomous-driving" />
+
+구현 과정에는 Coding Agent를 함께 사용했습니다. 모든 수치는 실행 기록(evidence JSON)과 SHA-256 manifest로 고정했고, 구현 후에는 다른 Agent(Kiro)를 읽기 전용 Reviewer로 실행해 지적을 받았습니다. 지적 5건 중 1건을 수용해 회귀 테스트를 추가했고 4건은 근거를 들어 기각했습니다 ([리뷰 기록](https://github.com/junkwon0825/edge-npu-autonomous-driving/blob/main/reports/review_findings.md)).
+
+## 04. 시스템 구조
+
+같은 AEB·LKA 제어 스택에 인지 경로만 바꿔 끼울 수 있게 만들었습니다. 아래 두 경로의 차이가 이 프로젝트의 핵심입니다.
+
+<Flow
+  title="로컬 GPU 경로 (Mode A)"
+  caption="CARLA 100 Hz 동기 · 카메라 33 Hz"
+  steps={[
+    { label: 'CARLA Camera', sub: '800×450 RGB' },
+    { label: 'Letterbox', sub: '640×640' },
+    { label: 'YOLO26n · Lane U-Net', sub: 'local GPU', tone: 'hot' },
+    { label: 'Range · Tracker', sub: 'Kalman filter' },
+    { label: 'TTC · AEB / LKA', sub: 'arbiter' },
+    { label: 'Vehicle Control', sub: 'steer / brake' },
+  ]}
+/>
+
+<Flow
+  title="원격 NPU 경로 (Mode D)"
+  caption="한 요청에 탐지·차선 두 모델, PE 분리"
+  tone="warn"
+  steps={[
+    { label: 'CARLA Camera', sub: 'capture time 기록' },
+    { label: 'Latest-frame Queue', sub: '최신 프레임만', tone: 'warn' },
+    { label: 'SSH Transport', sub: 'persistent session', tone: 'warn' },
+    { label: 'RNGD Inference', sub: 'furiosa:0 det · :1 lane', tone: 'hot' },
+    { label: 'Result Return', sub: '', tone: 'warn' },
+    { label: 'Stale Gate', sub: '> 0.3 s 결과 폐기' },
+    { label: 'AEB / LKA', sub: '같은 제어 스택' },
+  ]}
+/>
+
+탐지와 차선 각각을 GPU 또는 RNGD에서 돌리는 네 가지 모드(A: GPU+GPU, B: RNGD 탐지, C: RNGD 차선, D: RNGD+RNGD)를 같은 시나리오로 비교했습니다. 원격 NPU가 멈추거나 죽으면 `FailoverBackend`가 GPU로 넘기고 전환을 로그로 남깁니다.
+
+**평가 방식** — 모든 카메라 프레임은 지정된 backend(로컬 GPU 또는 원격 RNGD)에서 실제로 실행하고, 측정된 지연을 시뮬레이션 시간에 반영하는 time-dilated hardware-in-the-loop 방식을 썼습니다. 정답 차선 중심과 실제 간격은 평가용으로만 기록하고 제어기에는 들어가지 않습니다.
+
+## 05. 발전 과정
+
+한 번에 설계한 구조가 아닙니다. 각 버전에서 발견한 문제가 다음 버전의 목표가 됐습니다.
+
+<VersionTimeline
+  versions={[
+    {
+      tag: 'V1',
+      title: 'GPU 폐루프 + NPU 검증',
+      question: '카메라 인지만으로 폐루프 AEB가 동작하는가. NPU 결과는 GPU와 같은가.',
+      did: [
+        'CARLA RGB → YOLO26n(GPU) → 평면 지면 가정 단안 거리 + tracker → AEB. 측정한 인지 지연을 제동 지연으로 반영',
+        'YOLO26n을 raw head에서 분리하고 GPU·NPU가 같은 host decode/NMS를 쓰도록 구성 (72/72 프레임 일치 검증)',
+        'GPU 공정 기준선: eager 13.54 ms → CUDA Graph 2.60 ms (batch 1 평균)',
+        'RNGD BF16 오프라인 검증: 2.000 ms, GPU 대비 recall 0.972 / precision 0.992. AEB 최초 제동 시점 replay 7/7 일치',
+        '30 km/h 카메라 인지 기반 AEB: 위험 시나리오 30회 충돌 0, 비위험 15회 오제동 0',
+      ],
+      found: [
+        '원격 RNGD까지 1.23 MB 프레임 전송 평균 121.2 ms',
+        '보행자 40 km/h는 모든 모드에서 충돌, 50 km/h에서는 AEB가 측면 충돌을 유발',
+      ],
+      href: `${REPO}/blob/main/reports/v1_final_report.md`,
+    },
+    {
+      tag: 'V2',
+      title: '비동기 런타임 + AEB 평가 + 전송 지연 개선',
+      question: '낮은 모델 지연을 낮고 예측 가능한 제어 지연으로 바꾸려면 런타임을 어떻게 설계해야 하는가.',
+      did: [
+        'GPU / 원격 RNGD / replay 공통 InferenceBackend, latest-frame queue, 0.3 s stale gate, 명시적 failover',
+        'SORT 계열 tracker + 거리 Kalman filter, 경로 예측 기반 AEB 상태 머신',
+        '원격 요청 단계별 프로파일링 후 e2e 평균 202.8 → 60.2 ms (p95 277.0 → 65.5), 탐지 결과 동일',
+        '30/40/50 km/h, 측정 GPU 지연: 위험 시나리오 충돌 0/18 (V1 2/18, AEB off 14/18)',
+        '원격 RNGD를 실제 주행 루프에 연결: 보행자 횡단·선행차 제동 시나리오 충돌 없음',
+      ],
+      found: [
+        '원격 루프 frame age p95 165–212 ms, 인지 12–15 Hz (GPU 66 ms, 20 Hz) → 준실시간 수준',
+        '차선 분할 모델은 V2 종료 시점까지 RNGD에서 동작하지 않음 (모델 규모에서 컴파일 실패)',
+        '정적 장애물 앞 조기 정지(16–17 m), 개발과 평가를 같은 시나리오 계열에서 수행',
+      ],
+      href: `${REPO}/blob/main/reports/v2_final_report.md`,
+    },
+    {
+      tag: 'V3',
+      title: '다중 모델 NPU + LKA + Data Age 실패 분석',
+      question: '원격 RNGD 다중 모델 경로가 폐루프 제어에 충분히 신선한 인지를 주는가. 아니라면 어디서 무너지는가.',
+      did: [
+        '탐지(furiosa:0)·차선(furiosa:1)을 PE별로 올린 다중 모델 NPU 서버, Mode A–D 비교',
+        '측정한 컴파일러 한계에 맞춰 차선 U-Net을 다시 설계: RNGD BF16 2.8 ms, 같은 전처리에서 GPU FP32 대비 IoU 0.991–0.998',
+        '카메라 기반 LKA(pure pursuit + 지연 보상), AEB+LKA arbiter, radar fusion 1단계',
+        '폐루프 80회 (본 매트릭스 74 + 재실행 6), 위험 시나리오 36회 충돌 0',
+      ],
+      found: [
+        '원격 경로 탐지 data age p95 121–126 ms (GPU 30 ms) → 50 km/h 곡선 제동 여유 최대 11.6 m 감소',
+        'Mode C/D 기본 설정에는 차선 fallback이 없음',
+        'radar fusion은 일반적인 개선이 아님. 반경 39 m 급곡선에서 불필요 제동 4/10',
+      ],
+      href: `${REPO}/blob/main/reports/v3_final_report.md`,
+    },
+  ]}
+/>
+
+## 06. 엔지니어링 결정
+
+### 비교는 공정한 기준선부터
+
+처음 비교에서는 RNGD가 GPU보다 약 6배 빨라 보였습니다. 하지만 GPU를 eager 모드로 돌린 결과였습니다. CUDA Graph로 launch overhead를 줄인 GPU(2.60 ms)와 다시 비교하자 차이는 1.2–1.4배로 줄었습니다. 이후 모든 GPU·NPU 비교는 이 기준선으로 했습니다.
+
+### 지연을 하나의 숫자로 보지 않기
+
+지연을 세 가지로 나눠 기록했습니다.
+
+- **모델 지연** — 가속기에서 한 프레임을 계산하는 시간
+- **요청 왕복 지연** — 전송과 원격 처리를 포함한 클라이언트 왕복 시간
+- **Data age** — 제어기가 인지 결과를 사용할 때 그 결과가 몇 ms 전 영상에서 나왔는가
+
+### 전송 경로는 측정한 뒤에 고쳤습니다
+
+V1 상당 경로의 원격 요청 1회를 단계별로 쪼개 보니, NPU 실행(2.3 ms)이 아니라 큰 프레임 업로드와 원격 호스트의 CPU 단계가 대부분이었습니다.
+
+| 원격 요청 1회 (BF16, batch 1) | 업로드 | 전처리 | NPU 실행 | D2H | decode+NMS | e2e 평균 |
+|---|---|---|---|---|---|---|
+| V1 상당 (1.23 MB, 기본 스레드) | 101.5 | 19.1 | 2.3 | 13.0 | 38.4 | 202.8 |
+| V2 (내용만 전송, 2 스레드, 정확한 pre-filter, SSH 압축) | ≈ 16.9 (net) | — | 2.05 | — | — | 60.2 |
+
+단위 ms. 단계값은 p50, e2e는 평균입니다 ([전송 분석 문서](https://github.com/junkwon0825/edge-npu-autonomous-driving/blob/main/docs/v2_npu_transport.md)).
+
+바꾼 것은 네 가지입니다. letterbox 여백을 빼고 실제 영상 부분만 보내고, 공유 호스트에서 스레드 수를 고정하고, NMS에서 어차피 버려질 후보를 미리 거르고, SSH 압축을 켰습니다. JPEG로 보내면 30.8 ms까지 줄었지만 GPU 대비 recall이 0.908로 떨어져 안전 경로에는 쓰지 않았습니다.
+
+### 오래된 결과는 쓰지 않기
+
+0.3초보다 오래된 인지 결과는 제어에서 제외했습니다. 이 기준이 적절한지 확인하려고 차선 인지에 지연을 일부러 더해 봤습니다. 150 ms까지는 차선 유지가 됐고, 250 ms에서는 결과의 절반가량이 기준에 걸려 LKA를 쓸 수 없는 구간이 57–65%였습니다. 이 제어기가 버틸 수 있는 차선 data age 한계는 약 0.25초로 측정됐습니다.
+
+### 스케줄링보다 전송이 지배적이었습니다
+
+Mode D에서 네 가지 스케줄링 전략을 비교했습니다. Adaptive priority는 dropped frame을 162–170개에서 21–42개로, queue delay를 15 ms에서 3–5 ms로 줄였습니다. 하지만 주행 결과는 모든 전략에서 0.5 m 이내로 같았습니다. 요청당 약 60 ms의 전송이 병목이었기 때문입니다.
+
+## 07. 실험과 검증
+
+버전마다 검증 대상과 횟수가 다릅니다. 합산하지 않고 버전별로 적습니다.
+
+| 버전 | 주요 검증 | 테스트 |
+|---|---|---|
+| V1 | raw head 분리 72/72 프레임 일치, GPU·NPU replay 738 프레임, AEB 시나리오 매트릭스 156 + 23회 (오염 run 격리 후 재실행) | evidence manifest SHA-256 |
+| V2 | 매트릭스 142회 + 실시간 5회, 0–200 ms 지연·jitter·30% drop·20% stale 주입 | pytest 62 passed, 1 skipped · ruff clean |
+| V3 | 폐루프 80회, 차선 같은 프레임 비교 240 + 200 프레임, 제동 중 조향 확인 29,618 tick | pytest 80 passed, 1 skipped |
+
+- **같은 프레임 비교** — GPU와 NPU에 같은 프레임과 같은 가중치를 넣어 결과를 비교했습니다. 차선 모델은 RNGD BF16과 GPU BF16의 결과가 같았고, 실제 배포 경로의 2–6% 차이는 전처리(이중 resize)에서 온 것으로 분리했습니다.
+- **메모리 보호** — 16 GB 데스크톱에서 CARLA가 메모리 부족으로 두 번 종료됐습니다. 이후 매 run 전에 여유 RAM이 1.0 GB 미만이면 멈추는 guard와 run별 메모리 기록을 넣었고, 이후 매트릭스 동안 여유 RAM은 3.7–6.5 GB였습니다.
+- **한계** — V3는 셀당 1회 실행이라 신뢰구간이 없습니다. 제어기를 개발한 시나리오 계열로 평가했고, 50 km/h 차선 유지는 시험하지 않았습니다.
+
+## 08. 결과
+
+<ProjectMetrics slug="carla-npu-autonomous-driving" repo={REPO} />
+
+## 09. 실패 분석
+
+### NPU는 빨랐지만 차량은 늦게 반응했습니다
+
+<Compare
+  condition="V3 · 50 km/h 곡선 주행 중 선행 차량 급제동 · 같은 AEB 로직 · 인지 경로만 다름"
+  left={{ label: '로컬 GPU (Mode A)', value: '13.7 m', note: '최소 제동 여유', tone: 'ok' }}
+  right={{ label: '원격 RNGD (Mode D)', value: '2.1 m', note: '최소 제동 여유', tone: 'warn' }}
+  footnote="두 경우 모두 충돌은 없었습니다. 보고서는 원격 NPU 경로의 추가 detection age(약 90 ms)가 50 km/h에서 최대 11.6 m의 여유를 줄였다고 정리합니다."
+/>
+
+모델 추론 시간이 짧더라도, 카메라 프레임이 네트워크 전송과 대기를 거쳐 결과가 돌아올 때 이미 오래된 상태라면 차량은 과거의 상황을 기준으로 제동합니다. 제동 로직은 두 경우에 똑같았습니다. 달라진 것은 제어기가 받는 정보가 얼마나 오래됐는가였습니다.
+
+<DataAgeDiagram />
+
+<LatencyBars
+  title="V3 폐루프 · 정상 세션 측정값"
+  source="reports/v3_closed_loop_tables.md"
+  sourceHref="https://github.com/junkwon0825/edge-npu-autonomous-driving/blob/main/reports/v3_closed_loop_tables.md"
+  bars={[
+    { label: 'RNGD NPU 연산', value: 2.5, display: '2–3', tone: 'accent' },
+    { label: 'GPU 탐지 지연 (Mode A, 평균)', value: 20, display: '20', tone: 'ok' },
+    { label: 'GPU 탐지 data age (Mode A, p95)', value: 30, display: '30', tone: 'ok' },
+    { label: 'RNGD 탐지 요청 지연 (Mode D, 평균)', value: 63, display: '63', tone: 'warn' },
+    { label: 'RNGD 탐지 data age (Mode D, p95)', value: 121, display: '121', tone: 'warn' },
+  ]}
+/>
+
+<Figure
+  src={curveLane}
+  alt="V3 데모 Mode D 화면. 상단 오버레이에 탐지·차선 latency 46 ms, age 120 ms가 함께 표시되고, 곡선 도로에서 선행 차량 탐지 box와 차선 mask가 보인다"
+  caption="V3 데모 · Mode D (탐지·차선 모두 RNGD). 같은 프레임에 latency 46 ms와 age 120 ms가 함께 표시됩니다."
+  source="assets/demo/v3"
+  sourceHref="https://github.com/junkwon0825/edge-npu-autonomous-driving/tree/main/assets/demo/v3"
+/>
+
+### Failure Log
+
+<FailureItem
+  id="F-01"
+  title="원격 NPU 경로의 data age 증가"
+  version="V3"
+  status="mitigated"
+  phenomenon="같은 50 km/h 곡선·선행차 제동 시나리오에서 최소 제동 여유가 GPU 13.7 m, RNGD 2.1 m."
+  measurement="Mode A–D의 탐지·차선 요청 지연과 data age(p95)를 모두 기록. NPU 연산 2–3 ms, 요청 63–65 ms, 탐지 data age 121–126 ms (GPU 30 ms)."
+  hypothesis="모델 연산이 아니라 원격 전송과 호스트 처리로 인지 결과가 늦게 도착한다."
+  verification="제어 스택은 1.8–3.3 ms(p95)로 동일. 스케줄링 전략을 바꿔도 주행 결과가 0.5 m 이내로 같아, 요청당 약 60 ms의 전송이 지배적임을 확인."
+  fix="stale gate·failover는 유지. 근본 해결인 NPU를 카메라 가까이 두는 구조는 다음 과제로 남김."
+/>
+
+<FailureItem
+  id="F-02"
+  title="야간·우천 차선 이탈 — 원인은 NPU 연산이 아니었습니다"
+  version="V3"
+  status="fixed"
+  phenomenon="처음 24회 중 Mode C/D가 야간·우천에서 차선 이탈 1–4회, 가드레일 접촉 2회, LKA 사용 불가 42–100%."
+  measurement="실패 run의 요청별 기록 확인. RNGD 요청이 1.0 s timeout (야간 D 20건 중 8건, 우천 C 13건 중 11건). 도착한 mask의 차선 기하 실패는 0건."
+  hypothesis="A: BF16 수치 오차 · B: 전송·frame age · C: 전처리 차이 · D: 스케줄러 starvation"
+  verification="A 기각 (RNGD = GPU BF16). B 원인 확정 (메모리 부족으로 CARLA가 멈추기 직전 run들). C는 실재하지만 작음 (IoU 2–6%). D는 수정."
+  fix="정상 세션 재실행에서 같은 4개 설정 이탈 0회, RMSE 2.0–2.6 cm. Mode C/D에 차선 fallback이 없다는 실제 약점이 드러나 B+C failover 구성으로 확인."
+/>
+
+<Figure
+  src={failover}
+  alt="V3 데모 Mode B+C failover 화면. 오버레이에 Fallback: det FALLBACK / lane PRIMARY 상태와 지연·age 값이 표시된다"
+  caption="V3 데모 · RNGD 서버 장애 시 탐지는 GPU로 넘어가고(FALLBACK) 차선은 유지(PRIMARY)되는 화면"
+  source="assets/demo/v3"
+  sourceHref="https://github.com/junkwon0825/edge-npu-autonomous-driving/tree/main/assets/demo/v3"
+/>
+
+<FailureItem
+  id="F-03"
+  title="오래된 탐지 결과 20%가 섞이면"
+  version="V3"
+  status="accepted"
+  phenomenon="RNGD 지연에 stale 결과 20%를 주입하자 30 km/h 보행자 횡단에서 보행자 앞 0.33 m에 정지 (주입 없음: 11.9 m)."
+  measurement="stale 결과 하나가 단일 in-flight 요청을 0.4 s 막아 새 탐지가 54건만 도착."
+  hypothesis="stale 결과 자체보다, 그것이 다음 요청을 막아 신선한 결과의 수가 줄어드는 것이 문제."
+  verification="F-04에서 고친 stale 주입 방식으로 측정한 결과 (Mode B). 수정 전 방식은 주입한 지연이 반영되지 않았음."
+  fix="안전 여유가 거의 없는 결과로 보고서에 그대로 기록. 요청 파이프라인 구조는 후속 과제."
+/>
+
+<FailureItem
+  id="F-04"
+  title="숫자가 너무 좋아서 찾은 시뮬레이션 버그 2건"
+  version="V3"
+  status="fixed"
+  phenomenon="failover와 stale 주입 실험 결과가 예상보다 지나치게 좋게 나옴."
+  measurement="failover 지연 계산과 지연 주입 경로를 다시 추적."
+  hypothesis="측정 코드가 일부 지연을 빠뜨리고 있다."
+  verification="실패한 NPU 대기 시간이 fallback 지연에서 빠져 있었고, 측정 지연 시뮬레이션이 주입한 stale 지연을 버리고 있었음."
+  fix="두 버그 수정 후 각각 unit test 추가. 수정 전 결과 대신 수정 후 결과를 보고."
+/>
+
+<FailureItem
+  id="F-05"
+  title="실험 데이터 오염"
+  version="V1 · V2"
+  status="fixed"
+  phenomenon="V1: 매트릭스 실행 중 live pytest가 같은 CARLA 서버를 써서 6개 run 오염 (1건은 4.78 → 9.04 m로 실제 변화). V2: 강제 종료된 클라이언트가 도로에 actor를 남겨 pilot 2회 오염."
+  measurement="run별 결과와 실행 시점, 서버 상태를 대조."
+  hypothesis="다른 프로세스나 이전 run의 잔여 상태가 실험에 끼어들었다."
+  verification="오염된 run을 격리해 재실행하고 결과 차이를 확인. 오염 결과에 근거한 제어기 변경 1건은 되돌림."
+  fix="CARLA 서버 lock, clean-world guard, run별 코드 commit 기록. 오염 결과는 evidence에서 제외하고 보관."
+/>
+
+### Quantization이 항상 빠르지는 않았습니다
+
+W8(weight-only) 컴파일은 성공했지만, 같은 측정 방식(bench, n = 216)에서 BF16보다 느렸습니다.
+
+| RNGD YOLO26n | bench 평균 | GPU 대비 recall / precision |
+|---|---|---|
+| FP32 | 2.107 ms | 0.988 / 0.992 |
+| **BF16 (배포)** | **2.000 ms** | 0.972 / 0.992 |
+| W8 weight-only | 2.352 ms | 0.957 / 0.980 |
+
+W8은 weight만 8-bit로 저장하는 방식으로, weight 저장 공간은 4.82 MB에서 2.44 MB로 줄었지만 이 측정에서 속도 이득은 없었습니다. 실제 INT8 연산(W8A8)은 이 SDK 버전에서 불가능했습니다. int8 convolution은 컴파일되지만 int8로 누산하다 값이 넘쳐 출력의 100%가 wrap됐고, int32 누산 convolution은 지원되지 않았습니다 ([정리 문서](https://github.com/junkwon0825/edge-npu-autonomous-driving/blob/main/docs/quantization_limitations.md)).
+
+Precision을 낮추는 것만으로 빨라진다고 가정할 수 없어서, 배포 정밀도는 target runtime에서 측정한 결과로 BF16을 골랐습니다.
+
+### 남은 한계
+
+- radar fusion은 50 km/h 선행차에서는 최소 간격을 5.5 m → 10.4 m로 늘렸지만, 보행자(30 km/h)와 곡선 장애물에서는 접근 속도 추정을 오히려 나쁘게 만들었습니다. 원인은 분리하지 못했습니다.
+- 반경 39 m 급곡선에서 위험물이 없는데도 10회 중 4회 불필요 제동이 걸렸습니다. 해당 track 상태가 기록되지 않아 근본 원인은 열려 있습니다.
+- 급곡선에서 차선 추정 offset 오차가 약 0.30 m로 모든 backend에서 같았습니다.
+
+## 10. 배운 것
+
+이 프로젝트 이후로 모델의 inference time 하나만 보고 실시간성을 판단하지 않습니다. 센서가 데이터를 만든 시점부터 제어기가 결과를 쓰는 시점까지 전체 경로를 재야 했고, 그 결과는 제동 거리라는 단위로 바로 드러났습니다.
+
+비교할 때는 상대가 공정한 조건인지부터 확인합니다. eager GPU와 비교한 6배는 CUDA Graph 기준에서 1.2–1.4배였습니다.
+
+결과가 지나치게 좋으면 먼저 측정 코드를 의심합니다. 실제로 두 개의 시뮬레이션 버그를 그렇게 찾았습니다.
+
+실패의 원인은 가설을 나눠 하나씩 지웁니다. 야간·우천 실패는 처음에 NPU 수치 오차처럼 보였지만, 같은 프레임 비교로 그 가설을 지우고 나서야 전송 timeout과 차선 fallback 부재라는 진짜 원인이 보였습니다.
+
+## 11. 근거 자료와 다음 단계
+
+### 근거 자료
+
+- [GitHub 저장소](https://github.com/junkwon0825/edge-npu-autonomous-driving)
+- [V1 최종 보고서](https://github.com/junkwon0825/edge-npu-autonomous-driving/blob/main/reports/v1_final_report.md) · [V2 최종 보고서](https://github.com/junkwon0825/edge-npu-autonomous-driving/blob/main/reports/v2_final_report.md) · [V3 최종 보고서](https://github.com/junkwon0825/edge-npu-autonomous-driving/blob/main/reports/v3_final_report.md)
+- [V3 폐루프 결과표](https://github.com/junkwon0825/edge-npu-autonomous-driving/blob/main/reports/v3_closed_loop_tables.md) · [원격 전송 분석](https://github.com/junkwon0825/edge-npu-autonomous-driving/blob/main/docs/v2_npu_transport.md)
+- [NPU 연산자 호환성 74건](https://github.com/junkwon0825/edge-npu-autonomous-driving/blob/main/docs/npu_operator_compatibility.md) · [양자화 한계](https://github.com/junkwon0825/edge-npu-autonomous-driving/blob/main/docs/quantization_limitations.md)
+- [독립 리뷰 기록](https://github.com/junkwon0825/edge-npu-autonomous-driving/blob/main/reports/review_findings.md) · [V3 데모 영상](https://github.com/junkwon0825/edge-npu-autonomous-driving/blob/main/assets/demo/v3/demo_v3.mp4)
+
+### 다음 단계 (Future Work, 아직 구현하지 않음)
+
+- NPU를 카메라 가까이 배치하는 구조 검토 — zero-copy capture와 C++ inference client를 통한 runtime integration 검토
+- RNGD 차선 모드에 GPU fallback 기본 적용, 이중 resize 제거
+- 급곡선 불필요 제동의 원인 추적을 위한 AEB target logging

@@ -93,6 +93,50 @@
   @apply inline-flex items-center rounded border border-line px-2 py-0.5 font-mono text-[11px] text-muted;
 }
 
+/* Case Study / 블로그 본문 */
+@layer components {
+  .case-prose {
+    @apply text-[15px] leading-[1.8] text-muted;
+  }
+  .case-prose :where(p:not(.not-prose *)) {
+    @apply my-4;
+  }
+  .case-prose :where(h2:not(.not-prose *)) {
+    @apply mt-14 mb-5 scroll-mt-20 border-t border-line pt-10 text-2xl font-bold text-fg sm:text-[1.7rem];
+  }
+  .case-prose :where(h3:not(.not-prose *)) {
+    @apply mt-10 mb-3 text-lg font-bold text-fg;
+  }
+  .case-prose :where(strong:not(.not-prose *)) {
+    @apply font-semibold text-fg;
+  }
+  .case-prose :where(a:not(.not-prose, .not-prose *)) {
+    @apply text-accent underline;
+  }
+  .case-prose :where(ul:not(.not-prose, .not-prose *)) {
+    @apply my-4 list-disc space-y-1.5 pl-5 marker:text-faint;
+  }
+  .case-prose :where(ol:not(.not-prose, .not-prose *)) {
+    @apply my-4 list-decimal space-y-1.5 pl-5 marker:text-faint;
+  }
+  .case-prose :where(code:not(.not-prose *)) {
+    @apply rounded bg-surface-2 px-1 py-0.5 font-mono text-[0.85em] text-fg;
+  }
+  .case-prose :where(blockquote:not(.not-prose *)) {
+    @apply my-6 rounded-r border-l-2 border-accent bg-surface px-4 py-3 text-fg;
+  }
+  /* 표는 가로 스크롤로 모바일에서도 깨지지 않게 */
+  .case-prose :where(table:not(.not-prose *)) {
+    @apply my-6 block w-full overflow-x-auto text-sm;
+  }
+  .case-prose :where(th:not(.not-prose *)) {
+    @apply border-b border-line px-3 py-2 text-left align-bottom text-xs font-semibold whitespace-nowrap text-faint;
+  }
+  .case-prose :where(td:not(.not-prose *)) {
+    @apply min-w-[4.5rem] border-b border-line px-3 py-2 align-top text-[13px] text-fg tabular-nums;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   * {
     transition: none !important;
