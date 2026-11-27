@@ -1,0 +1,208 @@
+---
+project: lka-control
+subtitle: 학부 3인 팀 프로젝트에서 MATLAB/Simulink 기반 차선 유지 제어 시스템 구현을 주도했습니다. 횡방향 위치 오차와 진행 방향 오차를 각각 PID로 제어하고, Stateflow로 구간별 gain을 바꿨습니다.
+status: 완료 · 원본 학부 프로젝트 + 2026 MATLAB 재구성
+question: 차선 중앙을 유지하려면 차량의 횡방향 위치 오차와 진행 방향 오차를 어떻게 함께 줄여야 하는가?
+related: [mini-car, carla-npu-autonomous-driving]
+---
+
+import Flow from '../../components/case/Flow.astro';
+import Figure from '../../components/case/Figure.astro';
+import ProjectMetrics from '../../components/case/ProjectMetrics.astro';
+import ProjectRole from '../../components/case/ProjectRole.astro';
+import totalFlow from '../../assets/projects/lka-total-flow.png';
+import controller from '../../assets/projects/lka-controller.png';
+import stateflow from '../../assets/projects/lka-stateflow.png';
+import scope from '../../assets/projects/lka-original-scope.png';
+import sBefore from '../../assets/projects/lka-s-before.jpg';
+import sAfter from '../../assets/projects/lka-s-after.jpg';
+import recon from '../../assets/projects/lka-scenarios.png';
+
+export const ORIG = 'https://github.com/junkwon0825/Project_First_Job/tree/main/05_LKAS_Project';
+export const RECON = 'https://github.com/junkwon0825/Autonomous-Driving/tree/main/lkas-control-mini-car';
+
+## 01. 개요
+
+이 페이지는 두 시기의 작업을 나눠서 보여줍니다.
+
+- **원본 학부 프로젝트** — MATLAB/Simulink와 Stateflow로 만든 3인 팀 프로젝트입니다. 이 페이지의 대표 수치(+10.67 / −13.64 cm 등)는 모두 원본 발표 결과입니다.
+- **2026 재구성·재검증** — 같은 차량 파라미터로 MATLAB 코드만으로 다시 구현하고 7개 시나리오를 자동 검사한 작업입니다. Simulink와 Stateflow는 포함하지 않으며, 원본 결과를 재현한 것이 아닙니다.
+
+## 02. 문제
+
+카메라로 얻은 좌·우 차선 경계에서 차선 중심을 계산하고, 차량이 그 중심을 따라가도록 조향각을 만들어야 했습니다. 오차는 두 가지입니다.
+
+- **Lateral Offset** — 차량이 차선 중앙에서 얼마나 옆으로 벗어났는가
+- **Relative Yaw Angle** — 차량 진행 방향이 차선 방향과 얼마나 어긋났는가
+
+하나만 줄이면 다른 하나가 남습니다. 위치만 맞추면 차선과 비스듬히 달리다 다시 벗어나고, 방향만 맞추면 차선 옆에서 평행하게 달립니다. 여기에 직선, S자, 좌·우회전, U턴처럼 곡률과 속도가 다른 구간을 하나의 제어기로 지나가야 했습니다.
+
+## 03. 내 역할
+
+<ProjectRole slug="lka-control" />
+
+차량 동역학 모델과 ESP 컨트롤러 일부는 수업에서 제공된 모델을 썼습니다. 팀은 그 위에 오차 계산, LKAS 제어 로직, 주행 시나리오를 구성했습니다.
+
+## 04. 구조
+
+<Flow
+  title="원본 Simulink 제어 루프"
+  caption="제어 주기 0.1 s"
+  steps={[
+    { label: 'Driving Scenario', sub: '도로 · 차량 궤적' },
+    { label: 'Lane Sensor', sub: '좌·우 차선 경계' },
+    { label: 'Error Calculator', sub: 'Lateral · Heading error' },
+    { label: 'Lateral PID + Yaw PID', sub: 'Stateflow가 gain 공급', tone: 'hot' },
+    { label: 'Σ → Saturation', sub: '합산 조향 제한' },
+    { label: 'Bicycle Model', sub: '수업 제공 차량 모델' },
+  ]}
+/>
+
+<Figure
+  src={totalFlow}
+  alt="원본 Simulink 최상위 모델. Calculate Error 블록이 Lane Sensor에서 Heading Angle Error와 Lateral Offset Error를 만들고, LKAS Controller가 Steering Angle과 속도를 Dynamic Model & Scenario로 보내며, 차량 위치 X·Y와 Lane Sensor가 다시 되먹임된다"
+  caption="원본 · Simulink 최상위 구조 (오차 계산 → LKAS Controller → 차량 모델, 위치·차선 정보 되먹임)"
+  source="05_LKAS_Project"
+  sourceHref={ORIG}
+/>
+
+<Figure
+  src={controller}
+  alt="원본 LKAS Controller 내부. State Flow Chart가 위치 X, Y를 받아 Lateral PID와 Yaw Angle PID의 Kp, Ki, Kd와 목표 속도를 공급하고, 두 PID 출력을 더한 뒤 Saturate 블록을 거쳐 Steering Angle을 출력한다"
+  caption="원본 · LKAS Controller: Stateflow → 두 PID의 gain, 두 출력 합산 후 Saturation"
+  source="05_LKAS_Project"
+  sourceHref={ORIG}
+/>
+
+## 05. 엔지니어링 결정
+
+### 왜 Bicycle Model인가
+
+차선 유지에서 필요한 것은 차량의 횡방향 이동과 yaw 회전이었습니다. 앞·뒤 바퀴를 하나씩으로 묶은 Bicycle Model은 질량(2,045 kg), yaw 관성(5,428 kg·m²), 무게중심에서 앞·뒤 축까지 거리(1.488 / 1.712 m), 앞·뒤 코너링 강성만으로 이 두 움직임을 표현합니다. 원본에서는 수업에서 제공된 모델을 그대로 썼고, 2026 재구성에서는 같은 파라미터로 선형 Dynamic Bicycle Model을 직접 구현했습니다.
+
+### 두 오차에 PID를 하나씩
+
+Lateral PID는 횡방향 위치 오차를, Yaw PID는 진행 방향 오차를 줄이고, 두 출력을 더해 최종 조향각을 만들었습니다. 합산한 조향 명령은 Saturation 블록을 거쳐 한계를 넘지 않게 했습니다(원본의 한계값은 기록이 남아 있지 않습니다).
+
+### 구간마다 gain을 바꾼 Stateflow
+
+하나의 gain으로는 직선과 U턴을 모두 만족시킬 수 없었습니다. Stateflow에 속도별 상태 네 개를 두고, 상태마다 목표 속도와 두 PID의 gain을 따로 지정했습니다.
+
+| 구간 | 목표 속도 | 상태 |
+|---|---|---|
+| 직선 | 약 30 km/h | `Speed_30` |
+| S-Curve | 약 25 km/h | `Speed_25` |
+| 좌·우회전 | 약 20 km/h | `Speed_20` |
+| U-Turn | 약 15 km/h | `Speed_15` |
+
+상태 전환은 곡률을 추정하지 않고, 지도 위 지정 지점에 차량이 3.0 m 이내로 들어왔는지(`check_position`)로 판단했습니다.
+
+<Figure
+  src={stateflow}
+  alt="원본 Stateflow 차트. Speed_15, Speed_20, Speed_25, Speed_30 네 상태가 있고 각 상태 entry에서 목표 속도와 P_lat, I_lat, D_lat, P_yaw, I_yaw, D_yaw를 지정한다. 상태 사이 전환 조건은 check_position(X, Y, 목표 x, 목표 y, 3.0)이다"
+  caption="원본 · Stateflow gain scheduling: 상태별 목표 속도와 Lateral·Yaw PID gain, 위치 기반 전환"
+  source="05_LKAS_Project"
+  sourceHref={ORIG}
+/>
+
+### Gain은 Scope를 보며 구간별로 조정했습니다
+
+구간마다 Scope로 Lateral Offset, Yaw angle, Steering Angle을 확인하고, gain을 바꿔 이전 결과와 비교했습니다. 아래는 S-Curve 구간의 튜닝 전후입니다.
+
+<Figure
+  src={sBefore}
+  alt="원본 S-Curve 구간 튜닝 전 Scope. Lateral Offset 그래프가 0을 기준으로 크게 아래쪽까지 벗어나고 Steering Angle, Yaw angle, 속도 그래프가 함께 표시된다"
+  caption="원본 · S-Curve 튜닝 전 Scope (Lateral Offset, Steering Angle, Yaw angle, 속도)"
+  source="05_LKAS_Project"
+  sourceHref={ORIG}
+/>
+
+<Figure
+  src={sAfter}
+  alt="원본 S-Curve 구간 튜닝 후 Scope. 같은 구간에서 Lateral Offset의 변동 폭이 튜닝 전보다 작아졌다"
+  caption="원본 · S-Curve 튜닝 후 Scope. 같은 구간에서 Lateral Offset 변동 폭이 줄었습니다"
+  source="05_LKAS_Project"
+  sourceHref={ORIG}
+/>
+
+## 06. 원본 결과
+
+직선, S-Curve, 좌·우회전, U-Turn을 이어서 달린 약 250초 전체 주행에서의 최대·최소값입니다. 팀 결과이며 원본 발표 자료에 기록된 값입니다.
+
+<ProjectMetrics slug="lka-control" />
+
+같은 주행에서 Steering Angle은 최대 +7.94°, 최소 −6.27°였습니다.
+
+<Figure
+  src={scope}
+  alt="원본 전체 주행 Scope. 약 250초 동안 Lateral Offset, Steering Angle, Yaw angle, 속도 그래프. 속도는 구간에 따라 30, 25, 20, 15 km/h로 바뀐다"
+  caption="원본 · 전체 주행 Scope. 속도가 구간별로 30 → 25 → 20 → 15 km/h로 바뀝니다"
+  source="05_LKAS_Project"
+  sourceHref={ORIG}
+/>
+
+횡방향 편차는 약 ±14 cm, 조향각은 약 ±8° 이내였습니다. Yaw Error는 대부분 ±5° 근처였지만 복합 곡선 구간에서 최대 +5.53°까지 커졌고, 단순 PID로는 곡률과 속도가 바뀌는 구간에서 한계가 있다는 것을 확인했습니다.
+
+## 07. 2026 재구성 · 재검증
+
+> 이 섹션은 2026년에 MATLAB 코드로 다시 구현한 결과입니다. Simulink와 Stateflow를 포함하지 않으며, 위 원본 결과를 재현한 것이 아닙니다. 원본 수치는 재구성 환경에서 다시 계산하지 않았습니다.
+
+원본은 Simulink 파일과 발표 자료로만 남아 있어서, 수식·구현·시험 조건·결과가 서로 추적되도록 MATLAB 코드로 다시 구성했습니다.
+
+- **모델** — 같은 차량 파라미터의 선형 Dynamic Bicycle Model, 제어 주기 사이를 1 ms RK4로 적분
+- **제어** — Lateral·Heading 이산 PID 합산, 조향 ±30° 포화, 포화를 더 키우는 방향의 적분 갱신을 멈추는 conditional integration anti-windup
+- **시나리오** — 7개, 각 10초·101 제어 샘플: 직선 복원, 일정 곡률, 큰 초기 오차, 속도 ramp, 노이즈·외란, 노이즈 없는 비교, 차선 변경 reference
+- **검사** — 7개 시나리오 실행, 저장된 CSV 수치와의 일치, 그래프 생성을 테스트 스크립트로 자동 확인
+
+| 재구성 시나리오 | RMS 횡방향 오차 | 비고 |
+|---|---|---|
+| 직선 초기 오차 복원 | 0.003795 m | 정착 0.2 s |
+| 큰 초기 오차 (0.15 m, 0.05 rad) | 0.025533 m | 조향 ±30° 포화 4/101 샘플 |
+| 노이즈 + 300 N 외란 | 0.025009 m | 2 cm 정착 기준 미달 |
+| 같은 조건, 노이즈·외란 없음 | 0.008993 m | 비교 기준 |
+
+<Figure
+  src={recon}
+  alt="2026 MATLAB 재구성 시뮬레이션 7개 시나리오의 횡방향 오차, 헤딩 오차, 조향 명령, 속도 그래프"
+  caption="2026 MATLAB 재구성 · 7개 시나리오 비교 (원본 Simulink 결과 아님)"
+  source="lkas-control-mini-car"
+  sourceHref={RECON}
+/>
+
+## 08. 결과 요약
+
+- 원본: 직선·S-Curve·좌우회전·U-Turn 전체 주행에서 Lateral Offset +10.67 / −13.64 cm, 조향각 약 ±8° 이내 (팀 결과)
+- 원본: Stateflow 위치 기반 gain scheduling으로 구간별 속도·gain 전환
+- 2026 재구성: 같은 파라미터로 코드 구현, 7개 시나리오 자동 검사, 포화·anti-windup 동작 확인
+
+## 09. 한계
+
+**원본에서 확인한 한계**
+
+- 고속 구간을 검증하지 않았습니다
+- 복합 곡률 구간에서 PID 성능이 떨어졌습니다
+- Clothoid 곡선을 적용하지 않았습니다
+- 센서 노이즈와 인식 지연을 단순화했고, 기상·조도 조건은 반영하지 않았습니다
+- 실차 검증은 하지 않았습니다
+
+**재구성의 한계**
+
+- gain의 단위와 실제 전륜각으로 바꾸는 계수 기록이 없어, 응답은 모델 안에서의 비교로만 해석합니다
+- gain sweep을 하지 않아 gain 변화에 따른 정량 비교는 없습니다
+- 노이즈와 외란을 동시에 넣어 두 영향을 분리하지 못했습니다
+- 선형 타이어·평탄한 도로를 가정하고 타이어 포화와 조향 액추에이터는 모델링하지 않았습니다
+
+## 10. 배운 것
+
+횡방향 제어는 위치와 방향을 같이 봐야 한다는 것을 직접 확인했습니다. 한 가지 오차만 보면 다른 오차가 남았습니다.
+
+하나의 gain으로 모든 구간을 만족시킬 수 없었고, 속도와 도로 형태에 따라 gain을 바꾸는 구조가 필요했습니다. 원본에서는 이를 위치 기반 Stateflow로 풀었습니다. 전환 지점을 미리 알아야 하는 방식이라, 곡률이나 속도를 직접 보고 전환하는 구조는 다음 과제로 남았습니다.
+
+2026년에 다시 정리하면서는 원본 결과와 새 결과를 섞지 않는 것이 중요했습니다. 원본 수치는 발표 자료의 기록으로 두고, 재구성은 재구성대로 시험 조건과 결과를 따로 남겼습니다.
+
+이후 별도의 [Vision 기반 미니카](/projects/#automotive) 프로젝트에서 카메라 차선 인식과 PWM 모터 제어를 경험했습니다. 미니카는 이 PID 제어기를 옮긴 것이 아니라 다른 방식의 제어입니다.
+
+## 11. 근거 자료
+
+- [원본 프로젝트 (Simulink 모델, 결과 이미지, 발표 자료)](https://github.com/junkwon0825/Project_First_Job/tree/main/05_LKAS_Project)
+- [2026 MATLAB 재구성 (코드, 시나리오, CSV, 테스트)](https://github.com/junkwon0825/Autonomous-Driving/tree/main/lkas-control-mini-car)

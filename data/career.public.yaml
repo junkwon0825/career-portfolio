@@ -311,7 +311,7 @@ projects:
     problem: 차량이 차선 중앙을 유지하도록 Lateral Offset과 Relative Yaw Angle을 동시에 줄인다.
     my_role:
       - MATLAB/Simulink 기반 LKA 제어 시스템 구현 주도
-      - Bicycle Model, Lateral·Yaw Dual PID, Stateflow gain scheduling 구성
+      - 수업에서 제공된 Bicycle Model 기반 차량 모델과 ESP 일부 위에 Lateral·Yaw Dual PID와 Stateflow gain scheduling 구성
       - 주행 시나리오별 제어 응답 검증
     architecture: Driving Scenario → Lane Sensor → Error Calculator → Lateral PID + Yaw PID → Steering → Vehicle Model
     technologies:
