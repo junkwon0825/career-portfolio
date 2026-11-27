@@ -10,9 +10,11 @@ interface Props {
   variant?: 'default' | 'wide';
   showImage?: boolean;
   headingLevel?: 'h2' | 'h3';
+  /** 홈 등 요약 목록: 기술 태그 생략 (상세는 Case Study에서) */
+  compact?: boolean;
 }
 
-const { project: p, variant = 'default', showImage = true, headingLevel = 'h3' } = Astro.props;
+const { project: p, variant = 'default', showImage = true, headingLevel = 'h3', compact = false } = Astro.props;
 const Heading = headingLevel;
 const web = p.web!;
 const img = showImage && web.image ? PROJECT_IMAGES[web.image] : undefined;
@@ -103,9 +105,13 @@ const wide = variant === 'wide' && img;
       )
     }
 
-    <ul class="mt-4 flex flex-wrap gap-1.5" aria-label="기술 태그">
-      {web.tags.map((t) => <li class="tag">{t}</li>)}
-    </ul>
+    {
+      !compact && (
+        <ul class="mt-4 flex flex-wrap gap-1.5" aria-label="기술 태그">
+          {web.tags.map((t) => <li class="tag">{t}</li>)}
+        </ul>
+      )
+    }
 
     {
       (detail || gh) && (

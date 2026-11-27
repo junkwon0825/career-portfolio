@@ -20,7 +20,7 @@ export const PROJECT_IMAGES: Record<string, { src: ImageMetadata; alt: string }>
   },
   'mini-car': {
     src: miniCar,
-    alt: '미니카 카메라 영상에서 좌우 차선까지의 거리와 계산된 조향각 20도를 표시한 OpenCV 화면',
+    alt: '미니카 카메라 화면을 촬영한 사진. 바닥의 검은 차선 테이프와 OpenCV가 그린 빨간 가로 기준선, "Left Dist: 650px" 표시가 보인다',
   },
   'lka-original-scope': {
     src: lkaOriginalScope,

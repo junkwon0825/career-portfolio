@@ -33,7 +33,7 @@ const isActive = (href: string) => (href === '/' ? path === '/' : path.startsWit
 
     <div class="flex items-center gap-1 md:hidden">
       <ThemeToggle />
-      <details class="group relative">
+      <details class="group relative" data-mobile-nav>
         <summary
           class="flex h-9 w-9 cursor-pointer list-none items-center justify-center rounded border border-line text-fg [&::-webkit-details-marker]:hidden"
           aria-label="메뉴 열기"
@@ -61,3 +61,24 @@ const isActive = (href: string) => (href === '/' ? path === '/' : path.startsWit
     </div>
   </div>
 </header>
+
+<script>
+  // 모바일 메뉴(<details>): ESC로 닫고 버튼으로 focus 복귀, 바깥 클릭·링크 이동 시 닫기
+  const nav = document.querySelector<HTMLDetailsElement>('[data-mobile-nav]');
+  if (nav) {
+    const summary = nav.querySelector('summary')!;
+    const sync = () => summary.setAttribute('aria-label', nav.open ? '메뉴 닫기' : '메뉴 열기');
+    nav.addEventListener('toggle', sync);
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && nav.open) {
+        nav.open = false;
+        sync();
+        summary.focus();
+      }
+    });
+    document.addEventListener('click', (e) => {
+      if (nav.open && !nav.contains(e.target as Node)) nav.open = false;
+    });
+    nav.querySelectorAll('a').forEach((a) => a.addEventListener('click', () => (nav.open = false)));
+  }
+</script>

@@ -376,7 +376,7 @@ projects:
         - Simulink
         - Stateflow
         - PID
-        - Vehicle Dynamics
+        - Bicycle Model
       problem: Lateral Offset과 Yaw Error를 함께 줄이는 차선 유지 제어기
       role_label: 학부 3인 팀 · 구현 주도
       short_title: LKA Control

@@ -1,4 +1,5 @@
 @import "tailwindcss";
+
 @import "pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css";
 
 /* 다크 모드는 html[data-theme] 로 제어 (기본: 다크) */
@@ -12,7 +13,7 @@
   --border: #232b34;
   --text: #e6edf3;
   --muted: #94a0ad;
-  --faint: #6b7785;
+  --faint: #848f9c;
   --accent: #2cc4d9;
   --accent-soft: rgb(44 196 217 / 0.12);
   --warn: #f0a04b;
@@ -27,7 +28,7 @@
   --border: #d5dde4;
   --text: #121820;
   --muted: #4f5b67;
-  --faint: #6a7682;
+  --faint: #58636f;
   --accent: #0b6f80;
   --accent-soft: rgb(11 111 128 / 0.1);
   --warn: #a85a07;

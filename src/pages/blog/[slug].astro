@@ -15,7 +15,8 @@ import {
   SERIES,
   type Post,
 } from '../../lib/blog';
-import { getProject } from '../../lib/career';
+import { getProfile, getProject } from '../../lib/career';
+import { blogPostingLd } from '../../lib/seo';
 
 export async function getStaticPaths() {
   const posts = await getPosts();
@@ -31,6 +32,7 @@ const showToc = headings.filter((h) => h.depth === 2).length >= 3;
 const projects = await Promise.all(d.relatedProjects.map((s) => getProject(s)));
 const related = await getRelatedPosts(post);
 const series = d.series ? SERIES[d.series] : undefined;
+const profile = await getProfile();
 const seriesPosts = d.series ? (await getPosts()).filter((p) => p.data.series === d.series).reverse() : [];
 ---
 
@@ -39,6 +41,7 @@ const seriesPosts = d.series ? (await getPosts()).filter((p) => p.data.series ==
   description={d.description}
   ogType="article"
   article={{ publishedTime: d.publishedAt, modifiedTime: d.updatedAt, section: categoryLabel(d.category), tags: d.tags }}
+  jsonLd={blogPostingLd(Astro.site!, post, profile)}
 >
   <article>
     <header class="border-b border-line">

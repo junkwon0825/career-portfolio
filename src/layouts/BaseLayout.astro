@@ -10,12 +10,16 @@ interface Props {
   ogType?: 'website' | 'article';
   /** 블로그 글 메타데이터 (OpenGraph article:*) */
   article?: { publishedTime: Date; modifiedTime?: Date; section: string; tags: string[] };
+  /** JSON-LD 구조화 데이터 (Person, BlogPosting 등) */
+  jsonLd?: Record<string, unknown> | Record<string, unknown>[];
 }
 
-const { title, description = SITE.description, ogType = 'website', article } = Astro.props;
+const { title, description = SITE.description, ogType = 'website', article, jsonLd } = Astro.props;
 const fullTitle = title ? `${title} | 권준` : SITE.title;
+// 모든 절대 URL은 Astro.site(astro.config.mjs 의 SITE_URL 처리) 기준
 const canonical = new URL(Astro.url.pathname, Astro.site);
 const ogImage = new URL('/og.png', Astro.site);
+const ldJson = jsonLd ? JSON.stringify(jsonLd).replace(/</g, '\\u003c') : undefined;
 ---
 
 <!doctype html>
@@ -26,6 +30,7 @@ const ogImage = new URL('/og.png', Astro.site);
     <title>{fullTitle}</title>
     <meta name="description" content={description} />
     <link rel="canonical" href={canonical} />
+    {__SITE_NOINDEX__ && <meta name="robots" content="noindex, nofollow" />}
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="icon" href="/favicon.ico" sizes="32x32" />
     <link rel="sitemap" href="/sitemap-index.xml" />
@@ -38,6 +43,9 @@ const ogImage = new URL('/og.png', Astro.site);
     <meta property="og:description" content={description} />
     <meta property="og:url" content={canonical} />
     <meta property="og:image" content={ogImage} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="KWON JUN · Mobility AI · Physical AI Engineer" />
     <meta name="twitter:card" content="summary_large_image" />
     {
       article && (
@@ -51,11 +59,15 @@ const ogImage = new URL('/og.png', Astro.site);
       )
     }
     <link rel="alternate" type="application/rss+xml" title="권준 기술 블로그" href="/rss.xml" />
+    {ldJson && <script type="application/ld+json" set:html={ldJson} />}
 
     <script is:inline>
       // 기본은 다크. 사용자가 직접 고른 테마만 첫 페인트 전에 적용 (깜빡임 방지)
       (() => {
-        const saved = localStorage.getItem('theme');
+        let saved = null;
+        try {
+          saved = localStorage.getItem('theme');
+        } catch {}
         document.documentElement.dataset.theme = saved === 'light' ? 'light' : 'dark';
       })();
     </script>

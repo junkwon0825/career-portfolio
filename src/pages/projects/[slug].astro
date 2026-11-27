@@ -23,9 +23,11 @@ const period = periodLabel(p);
 const toc = headings.filter((h) => h.depth === 2);
 const related = await Promise.all(entry.data.related.map((s) => getProject(s)));
 const posts = await getPostsForProject(p.slug);
+// description: 실제 문제 + 핵심 기술 + 구분 (검색 결과 길이에 맞게 160자 안팎)
+const description = `${web.problem}. ${(p.technologies ?? web.tags).slice(0, 4).join(', ')} · ${web.role_label}`;
 ---
 
-<BaseLayout title={p.title} description={`${entry.data.subtitle} — ${web.problem}`} ogType="article">
+<BaseLayout title={p.title} description={description} ogType="article">
   <article>
     <!-- Hero -->
     <header class="border-b border-line">
@@ -70,7 +72,7 @@ const posts = await getPostsForProject(p.slug);
         {
           img && (
             <div class="overflow-hidden rounded-lg border border-line">
-              <Image src={img.src} alt={img.alt} widths={[640, 1000]} sizes="(min-width: 1024px) 560px, 100vw" class="w-full" loading="eager" />
+              <Image src={img.src} alt={img.alt} widths={[640, 1000]} sizes="(min-width: 1024px) 560px, 100vw" class="w-full" loading="eager" fetchpriority="high" />
             </div>
           )
         }

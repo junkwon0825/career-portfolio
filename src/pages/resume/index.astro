@@ -7,6 +7,7 @@ import { getCollection, getEntry } from 'astro:content';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import { getProfile, getProjects, githubUrl, periodLabel, projectHref, getCaseSlugs } from '../../lib/career';
 import { SITE } from '../../data/site';
+import { personLd } from '../../lib/seo';
 
 const profile = await getProfile();
 const projects = await getProjects();
@@ -34,7 +35,11 @@ const ROWS = [
 ] as const;
 ---
 
-<BaseLayout title="이력서" description={`${profile.name_ko} (${profile.name_en}) · ${profile.identity} 이력서`}>
+<BaseLayout
+  title="이력서"
+  description={`${profile.name_ko} · ${profile.identity}. 기술 분야, CARLA·NPU, 의정 이슈 레이더, AI Agent 개발 환경 등 대표 프로젝트의 문제·역할·결과, 학력과 교육.`}
+  jsonLd={personLd(Astro.site!, profile, skills.flatMap((g) => g.items.map((i) => i.name)))}
+>
   <div class="resume container-page max-w-5xl py-12 sm:py-16 print:max-w-none print:px-0 print:py-0">
     <!-- Hero -->
     <header class="border-b border-line pb-8 print:pb-4">
@@ -129,12 +134,12 @@ const ROWS = [
                 <p class="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs">
                   {caseSlugs.has(p.slug) && (
                     <a href={hrefs.get(p.slug)} class="text-accent hover:underline print:hidden">
-                      Case Study →
+                      Case Study →<span class="sr-only">: {p.title}</span>
                     </a>
                   )}
                   {gh ? (
                     <a href={gh} class="resume-url text-muted hover:text-accent" rel="noopener">
-                      GitHub
+                      GitHub<span class="sr-only">: {p.title} 저장소</span>
                     </a>
                   ) : (
                     <span class="text-faint">소스 비공개</span>

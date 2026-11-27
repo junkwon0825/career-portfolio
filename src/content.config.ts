@@ -54,8 +54,6 @@ const projects = defineCollection({
       github: z.string().nullable().optional(),
       report: z.string().nullable().optional(),
       presentation: z.string().nullable().optional(),
-      verification_status: z.string().optional(),
-      hardware_evidence: z.record(z.string(), z.string()).optional(),
       web: z
         .object({
           featured: z.number().optional(),
