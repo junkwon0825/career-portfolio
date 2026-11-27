@@ -1,0 +1,141 @@
+---
+project: ai-agent-dev-environment
+subtitle: Coding Agent 세 개(Kiro, Codex, Claude Code)에 역할과 작업 공간을 나누고, 설계 → 구현 → 리뷰 → 사람 승인을 거쳐야 결과가 main에 들어가도록 만든 개발 환경
+status: 운영 중 · 2026.11 –
+question: 여러 Coding Agent가 만든 결과를 누가 검증하고, 다음 Agent가 어떻게 이어받게 할 것인가?
+notice: 소스 저장소는 비공개입니다. 이 페이지에는 공개 가능한 구조, workflow, 리뷰 사례, 검증 기록만 정리했습니다.
+related: [council-minutes-ai, carla-npu-autonomous-driving]
+---
+
+import Flow from '../../components/case/Flow.astro';
+import ProjectRole from '../../components/case/ProjectRole.astro';
+
+## 01. 개요
+
+결과물 코드보다 개발 workflow 자체가 프로젝트입니다. Coding Agent를 하나의 도구로 쓰지 않고, 역할이 다른 Agent 세 개가 각자의 브랜치와 작업 공간에서 일하고, 정해진 형식으로 작업을 넘기고, 다른 Agent의 리뷰와 사람의 승인을 거쳐야 main에 합쳐지도록 구성했습니다.
+
+> AI가 코드를 얼마나 많이 만들어주는지보다, 생성된 결과를 무엇을 근거로 통과시킬지를 먼저 정했습니다.
+
+## 02. 문제
+
+Coding Agent를 여러 개 쓰면 만드는 속도는 빨라집니다. 대신 세 가지 문제가 생겼습니다.
+
+- **검증** — 혼자 개발하면 Agent가 만든 코드를 리뷰해 줄 사람이 없습니다. 그럴듯한 설명과 함께 틀린 코드가 쌓입니다.
+- **이어받기** — Agent마다 대화 맥락이 따로라서, 한 Agent가 한 일을 다른 Agent가 정확히 알기 어렵습니다.
+- **통제** — 되돌리기 어려운 작업(배포, 삭제, 외부 변경, secrets)을 Agent가 혼자 실행하면 안 됩니다.
+
+## 03. 내 역할
+
+<ProjectRole slug="ai-agent-dev-environment" />
+
+## 04. 구조
+
+### Coding Agent 협업 (3-Agent)
+
+작업마다 Agent에게 역할을 지정합니다. 아래는 첫 협업 검증(Mission 1, 2026-11-21)의 커밋 기록에 남은 역할입니다.
+
+<Flow
+  title="Mission 1: Handoff 품질 검사 기능"
+  caption="Agent별 브랜치 · worktree 분리"
+  steps={[
+    { label: 'User', sub: '요구사항' },
+    { label: 'Kiro', sub: '설계 명세 (코드 수정 없음)', tone: 'hot' },
+    { label: 'Codex', sub: '구현 · codex-dev' },
+    { label: 'Claude Code', sub: '독립 리뷰 · claude-dev', tone: 'hot' },
+    { label: 'Human Approval', sub: 'publish · push · merge', tone: 'warn' },
+    { label: 'Git main', sub: 'CI: ruff + pytest' },
+  ]}
+/>
+
+- **작업 공간 격리** — `main` 외에 `kiro-dev`, `codex-dev`, `claude-dev` 브랜치를 두고 Agent마다 별도 git worktree에서 작업합니다. 한 Agent가 다른 Agent의 작업 파일을 건드리지 않습니다.
+- **공통 규칙과 Skill** — 규칙은 `AGENTS.md` 하나에 두고 도구별 파일이 이를 참조합니다. 작업 절차(검증, 리뷰, handoff 등)는 `skills/`에 한 번만 쓰고, 도구별 어댑터는 스크립트로 생성해 동기화 여부를 테스트로 검사합니다.
+- **공유 지식** — 프로젝트 기록이 담긴 지식 저장소를 읽기 전용 stdio MCP 서버로 만들어 세 Agent가 같은 도구로 조회할 수 있게 했습니다(Claude Code에서 호출 확인, Kiro·Codex 호출은 미검증). 지식 저장소에 쓰는 것은 사용자 승인 후에만 가능합니다.
+- **Handoff** — Agent 사이에 넘기는 작업 기록은 schema로 검증합니다. 변경 파일이 실제로 존재하는지, 기록된 테스트 결과와 실행 결과가 일치하는지 확인하고, 게시는 승인 플래그가 있어야만 됩니다.
+
+### 로컬 LLM 오케스트레이터 (LangGraph)
+
+같은 저장소에 로컬 LLM(Ollama)으로 작업을 처리하는 LangGraph 오케스트레이터도 구현했습니다. 작업 복잡도에 따라 1·2·4-Agent 모드를 고릅니다.
+
+<Flow
+  title="agent_lab full 모드"
+  caption="모든 실행이 risk gate를 먼저 통과"
+  steps={[
+    { label: 'Risk Gate', sub: '위험 작업 분류', tone: 'warn' },
+    { label: 'Planner', sub: '작업 분해' },
+    { label: 'Researcher', sub: '지식베이스 근거 (읽기 전용)' },
+    { label: 'Builder', sub: '구현 · 보고서 작성' },
+    { label: 'Reviewer', sub: '형식 · 근거 검사', tone: 'hot' },
+    { label: 'Output', sub: '코드 · 보고서 · handoff 초안' },
+  ]}
+/>
+
+노드마다 checkpoint를 저장해 실패하거나 중단된 지점부터 `--resume`으로 다시 실행할 수 있습니다.
+
+배포, 금융 거래, 파괴적 작업, 외부 변경, secrets, 코드 실행으로 분류된 요청은 승인 플래그 없이는 LLM을 호출하기 전에 멈춥니다(`needs_approval`, exit 3). 생성된 코드는 실행하지 않습니다.
+
+## 05. 엔지니어링 결정
+
+- **역할을 Agent가 아니라 작업에 붙였습니다.** 같은 Agent도 작업에 따라 설계자, 구현자, 리뷰어가 됩니다. 고정하지 않은 이유는 Agent마다 강점이 다르고, 리뷰는 구현하지 않은 Agent가 해야 독립적이기 때문입니다.
+- **설계 Agent는 코드를 쓰지 않습니다.** Mission 1에서 Kiro는 설계만 했고, 명세에는 이미 구현된 기능을 다시 만들지 말라는 조사 결과와 수용 기준 RC1–RC8을 적었습니다. 리뷰는 이 기준으로 했습니다.
+- **push와 merge는 Agent에게 막았습니다.** Claude Code 설정에서 `git push`를 차단했습니다. 그래서 Mission 1은 로컬 검증은 모두 통과했지만 GitHub 단계는 사람이 진행해야 했고, 보고서 판정도 PARTIAL로 남겼습니다.
+- **Agent 대체를 숨기지 않기로 했습니다.** 새 작업 노드에 Kiro CLI가 설치되지 않아, 다른 Agent가 Kiro 역할을 조용히 대신 수행한 것을 발견했습니다. 대체 수행을 금지하고 `KIRO_UNAVAILABLE` 상태로 명시하는 규칙을 넣는 중입니다.
+
+## 06. 리뷰 사례
+
+### Reviewer 지적도 그대로 반영하지 않았습니다
+
+[CARLA + NPU 프로젝트](/projects/carla-npu-autonomous-driving/) 구현 후, Kiro를 읽기 전용 Reviewer로 실행해 코드를 검토했습니다. 코디네이터 Agent(Claude Code)가 각 지적을 문서, 주행 로그, 코드와 대조해 판정했고, 판정과 근거를 리뷰 기록으로 남겼습니다.
+
+| # | Reviewer 지적 | 판정 | 근거 |
+|---|---|---|---|
+| 1 | 선행차가 월드 좌표 +X로 움직여 제동 시나리오가 무효 | 기각 | CARLA 문서상 지역 좌표계 속도. 실제 주행 로그에서 횡방향 offset ≈ 0 |
+| 2 | AEB off일 때 지연 값이 None | 기각 | AEB off면 제동 명령 자체가 없어 의도된 값 |
+| 3 | 입력에서 사라진 대상을 계속 추적 중으로 유지 | **수용** | 현재 결과에는 영향 없지만 실제 결함. 수정 + 회귀 테스트 추가 |
+| 4 | NPU 측정에 이전 작업이 섞일 수 있음 | 기각 | 이전 반복이 blocking `.cpu()`로 끝나 측정 시작 시 stream이 비어 있음 |
+| 5 | 요청보다 새 프레임이 오면 예외 발생 | 기각 (의도) | 동기 모드에서 새 프레임은 비동기화 신호. 잘못 짝짓는 것보다 즉시 실패가 안전 |
+
+5건 중 1건만 수용했지만 그 1건은 실제 결함이었습니다. 나머지를 그대로 반영했다면 맞는 코드를 고쳐 망쳤을 것입니다. 이 리뷰에서 오케스트레이터 자체의 한계도 발견했습니다. 다른 저장소를 리뷰할 때 근거 파일 경로를 자기 worktree 기준으로 찾아 `evidence_not_found`로 실패 표시를 했고, 이를 기록으로 남겼습니다.
+
+### 설계 기준으로 리뷰하기
+
+Mission 1에서 Claude Code는 Codex의 구현을 Kiro 명세의 수용 기준 RC1–RC8로 검사해 모두 PASS, APPROVED로 판정했습니다. 함께 찾은 F1–F6은 차단 사항이 아닌 minor/nit으로 분류해 별도로 남겼습니다.
+
+## 07. 검증
+
+Mission 1 통합 후보(Codex 구현 + Kiro 명세 + Claude 리뷰)는 작업 중인 worktree를 오염시키지 않도록 `git archive` 스냅샷에서 검증했습니다.
+
+| 검사 | 결과 |
+|---|---|
+| `ruff check` · `ruff format --check` | 통과 |
+| `pytest` (가짜 LLM, 네트워크 불필요) | 346 passed, 1 skipped |
+| Skill 어댑터 · handoff schema 동기화 | 일치 |
+| Mock E2E 1·2·4-Agent | 모두 completed |
+| 승인 게이트 ("서버에 배포해줘") | `needs_approval`, exit 3 |
+| Handoff 검증 (`--require-tests`, 테스트 근거 없는 초안) | exit 1로 거부 |
+| GitHub Actions (main) | ubuntu · windows 모두 success |
+
+## 08. 결과
+
+- Agent별 브랜치·worktree 분리, 공통 규칙·Skill, 읽기 전용 지식 MCP, schema 기반 handoff, 승인 게이트를 갖춘 협업 환경
+- Kiro → Codex → Claude Code 협업 1회를 설계 명세, 구현, 독립 리뷰, 통합 검증 보고서까지 기록으로 남김
+- 다른 프로젝트(CARLA + NPU)에 Reviewer 단계를 실제로 적용해 결함 1건을 찾고 오판 4건을 걸러냄
+
+## 09. 한계
+
+- **소스 비공개** — 개인 설정과 내부 지식 기록이 섞여 있어 저장소를 공개하지 않았습니다.
+- **실제 LLM 보고서 경로는 아직 사람 검토가 필요합니다.** 로컬 qwen2.5:7b로 보고서 작업을 4회 실행해 완료가 0회였습니다. 검증기가 허위 근거와 컨텍스트 초과를 막았지만, 통과한 보고서도 사람이 확인해야 합니다.
+- **도구 연동 일부는 검증 전입니다.** Kiro·Codex가 Skill과 MCP를 실제로 로딩하는지는 Mission 1에서 확인하지 못했고, 새 작업 노드에는 Kiro CLI 연동을 정리하는 중입니다.
+- **규칙 기반 판단** — 모드 자동 선택은 키워드 규칙, secrets 탐지는 정규식 기반입니다.
+
+## 10. 배운 것
+
+Agent가 많아질수록 확인하지 않은 결과도 같이 늘어난다는 것을 체감했습니다. 그래서 Agent를 늘리기보다 결과를 통과시키는 기준을 먼저 만들었습니다. 테스트, 수용 기준, 근거 파일, 사람 승인입니다.
+
+리뷰도 검증 대상이었습니다. Reviewer의 지적 5건 중 4건이 틀렸기 때문에, 지적을 자동으로 반영하는 구조였다면 오히려 코드가 나빠졌을 것입니다.
+
+Agent가 일을 못 했을 때 그 사실이 드러나게 하는 것도 설계의 일부였습니다. 다른 Agent가 조용히 대신한 결과는 겉으로는 정상처럼 보였습니다.
+
+## 11. 근거 자료
+
+- 소스 저장소는 비공개입니다.
+- 공개된 적용 사례: [CARLA 프로젝트 독립 리뷰 기록](https://github.com/junkwon0825/edge-npu-autonomous-driving/blob/main/reports/review_findings.md)
