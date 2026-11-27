@@ -107,15 +107,30 @@ const projects = (doc.projects ?? [])
 
 const profile = (() => {
   const p = doc.profile ?? {};
-  const out = pick(p, ['name_ko', 'name_en', 'identity', 'tagline', 'philosophy', 'github']);
+  const out = pick(p, ['name_ko', 'name_en', 'identity', 'tagline', 'philosophy', 'summary', 'github']);
   if (p.education) out.education = pick(p.education, ['school', 'major', 'status', 'resume_label_ko', 'resume_label_en']);
   if (p.training) out.training = p.training.map((t) => pick(t, ['name', 'period', 'hours']));
   return out;
 })();
 
+// Core Skills: 기술마다 실제로 쓴 공개 프로젝트가 있어야 한다 (근거 없는 기술 나열 방지)
+const publicSlugs = new Set(projects.map((p) => p.slug));
+const skills = (doc.skills ?? []).map((g) => ({
+  group: g.group,
+  items: g.items.map((it) => {
+    const missing = (it.projects ?? []).filter((s) => !publicSlugs.has(s));
+    if (!it.projects?.length || missing.length) {
+      console.error(`skills: "${it.name}" 의 근거 프로젝트가 없거나 공개되지 않았습니다: ${missing.join(', ') || '(없음)'}`);
+      process.exit(1);
+    }
+    return { name: it.name, projects: it.projects };
+  }),
+}));
+
 const pub = {
   profile,
   projects,
+  ...(skills.length ? { skills } : {}),
   ...pick(doc, ['other_experience', 'certifications', 'languages']),
 };
 

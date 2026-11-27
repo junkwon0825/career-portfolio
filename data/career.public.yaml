@@ -10,6 +10,9 @@ profile:
   philosophy: |-
     자동차 제어에서 AI를 시작했습니다.
     지금은 시뮬레이션과 Edge AI에서 만든 인지–판단–제어 시스템을 실제 Physical System으로 확장하고 있습니다.
+  summary: |-
+    자동차 시스템을 기반으로 Computer Vision, AI Agent, Edge AI를 연결해 왔습니다.
+    모델 성능 자체뿐 아니라, 그 결과가 실제 시스템 안에서 어떻게 검증되고 동작하는지에 관심이 있습니다.
   github: https://github.com/junkwon0825
   education:
     school: 국민대학교
@@ -133,6 +136,14 @@ projects:
         - System Integration
       problem: NPU에서 빠르게 도는 모델이 차량 제어 루프 안에서도 제때 동작하는가
       role_label: 개인 프로젝트 · 설계 · 구현 · 실험
+      short_title: CARLA + NPU
+      resume:
+        order: 1
+        problem: NPU에서 2 ms에 끝나는 인지 모델이 카메라 입력부터 제동 명령까지의 폐루프 안에서도 제때 쓰이는지 확인
+        role: 탐지·차선 모델 RNGD 포팅, GPU·원격 NPU 공통 비동기 런타임, AEB·LKA 통합, 폐루프 80회 실험 설계
+        result: >-
+          같은 50 km/h 곡선·선행차 제동 시나리오에서 최소 제동 여유 로컬 GPU 13.7 m, 원격 RNGD 2.1 m. 원인을 모델 연산이 아니라 원격 경로의 data age(p95 121–126
+          ms, GPU 30 ms)로 분리 (시뮬레이션)
       highlight:
         value: 13.7 m → 2.1 m
         label: 같은 50 km/h 곡선·선행차 제동 시나리오에서 로컬 GPU와 원격 RNGD 경로의 최소 제동 여유
@@ -231,6 +242,14 @@ projects:
         - Local LLM
       problem: 외부 API 없이 205만 행 규모의 지방의회 회의록에서 정책 이슈와 원문 근거를 찾는 로컬 AI 시스템
       role_label: 5인 팀 · Project Lead
+      short_title: 의정 이슈 레이더
+      resume:
+        order: 2
+        problem: 외부 전송이 제한된 지방의회 회의록(정제 후 205만 행)에서 정책 이슈와 원문 근거를 로컬 AI로 찾기
+        role: 팀장으로 방향 설정·역할 분담·결과 통합. Embedding–Vector Search–Clustering 영역 설계와 구현
+        result: >-
+          임베딩 후보 비교 nDCG@10 Arctic 0.8969, KURE 0.8657 (차이의 95% CI가 0을 포함해 처리율과 함께 판단). ChromaDB·pgvector 지연 비교, 로컬 LLM
+          6종 비교로 A.X 4.0 Light 선정
       highlight:
         value: '0.8969'
         label: nDCG@10 · Arctic 계열 (KURE 0.8657)
@@ -290,6 +309,14 @@ projects:
         - Workflow
       problem: Coding Agent가 만든 결과를 무엇을 근거로 통과시킬 것인가
       role_label: 개인 프로젝트 · 비공개 저장소
+      short_title: AI Agent Dev Environment
+      resume:
+        order: 3
+        problem: 여러 Coding Agent가 만든 결과를 무엇을 근거로 통과시키고, 다음 Agent가 어떻게 이어받게 할지 정하기
+        role: Kiro·Codex·Claude Code 역할과 git worktree 분리, handoff schema, 승인 게이트, LangGraph 오케스트레이터 설계·구현
+        result: >-
+          Kiro 설계 → Codex 구현 → Claude Code 리뷰 협업을 통합 검증(pytest 346 passed)까지 기록. CARLA 프로젝트 Reviewer 지적 5건 중 1건 수용·회귀
+          테스트 추가, 4건은 근거로 기각
       outcome:
         title: 역할 분리 · 승인 게이트 · 근거 기반 리뷰
         detail: Planner → Researcher → Builder → Reviewer → Human Approval → Git
@@ -352,6 +379,14 @@ projects:
         - Vehicle Dynamics
       problem: Lateral Offset과 Yaw Error를 함께 줄이는 차선 유지 제어기
       role_label: 학부 3인 팀 · 구현 주도
+      short_title: LKA Control
+      resume:
+        order: 4
+        problem: Lateral Offset과 Yaw Error를 함께 줄이는 차선 유지 제어
+        role: 구현 주도. 수업에서 제공된 차량 모델 위에 Lateral·Yaw Dual PID와 Stateflow 속도별 gain scheduling 구성
+        result: >-
+          직선·S-Curve·좌우회전·U-Turn 시나리오에서 Lateral Offset +10.67 / −13.64 cm, Yaw Error +5.53 / −4.64° (Simulink 시뮬레이션, 팀
+          결과)
       highlight:
         value: +10.67 / −13.64 cm
         label: 주행 시나리오 전체의 Lateral Offset 최대 · 최소
@@ -407,6 +442,12 @@ projects:
         - Semantic Segmentation
       problem: 주행 영상에서 픽셀의 4.28%뿐인 차선을 분할
       role_label: 자동차 인공지능 수업 · Kaggle
+      short_title: Lane Segmentation
+      resume:
+        order: 5
+        problem: 1280×720 주행 영상에서 픽셀의 4.28%뿐인 차선 분할
+        role: U-Net 학습·검증 파이프라인 구현. 2026년 mask 이진화, 날짜 그룹 holdout, 제출 형식 검증을 넣어 다시 구현
+        result: Kaggle Public 0.69166(원본) → 0.75676(재구현, 대회 종료 후 제출). 서로 다른 실험이라 차이의 원인은 분리하지 않음
       highlight:
         value: 0.69166 → 0.75676
         label: 원본 Kaggle Public과 이후 개선 버전의 종료 후 제출 Public
@@ -480,6 +521,12 @@ projects:
         - LightGBM
       problem: 불완전한 입출항 기록을 78,595척 선박 카탈로그의 vessel_id와 연결
       role_label: 3인 팀
+      short_title: Port Vessel Matching
+      resume:
+        order: 6
+        problem: 표기 차이·결측이 있는 항만 입출항 기록을 78,595척 선박 카탈로그의 vessel_id와 연결
+        role: Retrieval–Feature–Ranking 파이프라인을 팀원과 나눠 구현, 후보 검색·모델링 실험과 검증 참여
+        result: 선박 ID가 겹치지 않는 Local Holdout에서 Candidate Recall@600 0.9951, Top-1 Accuracy 0.8870. 한글 기록 정확도 0.5785는 남은 과제
       highlight:
         value: '0.9951'
         label: Candidate Recall@600
@@ -514,6 +561,7 @@ projects:
         - PWM
       problem: 카메라 영상만으로 소형 차량이 차선을 따라 주행
       role_label: 학부 · 실물 하드웨어
+      short_title: Mini Car
       outcome:
         title: 카메라 기반 실시간 라인 주행
         detail: Picamera2 → Canny Edge → 차선 중심 편차 → PWM 좌우 속도 차등
@@ -556,6 +604,7 @@ projects:
         - Edge AI
       problem: Unity 공장 환경의 다수 AMR과 LLM Agent로 이상 상황에 대응
       role_label: Furiosa AI Agent School 5인 팀
+      short_title: Smart Factory + NPU
       ongoing:
         goal: 평상시 공장 상황은 GPU, 화재·누수 같은 사건 대응은 NPU에서 처리하는 구조 (계획)
         current_role: 확정 전 (AMR 모듈 담당 검토 중)
@@ -578,6 +627,105 @@ projects:
     period: 2026.10 –
     summary: python-can 기반 송수신, DBC 디코딩, 다중 ECU(파워트레인·조향·배터리·바디) 시뮬레이션과 safety layer를 둔 차량 tool router
     github: https://github.com/junkwon0825/Autonomous-Driving/tree/main/01_can_basics
+skills:
+  - group: AI / ML
+    items:
+      - name: Python
+        projects:
+          - carla-npu-autonomous-driving
+          - council-minutes-ai
+          - lane-segmentation
+          - port-vessel-matching
+      - name: PyTorch
+        projects:
+          - carla-npu-autonomous-driving
+          - council-minutes-ai
+          - lane-segmentation
+      - name: Computer Vision (Detection · Segmentation)
+        projects:
+          - carla-npu-autonomous-driving
+          - lane-segmentation
+      - name: Embedding · Vector Search
+        projects:
+          - council-minutes-ai
+      - name: Learning-to-Rank (LightGBM)
+        projects:
+          - port-vessel-matching
+      - name: Local LLM (Ollama)
+        projects:
+          - council-minutes-ai
+          - ai-agent-dev-environment
+  - group: Autonomous Driving / Control
+    items:
+      - name: CARLA
+        projects:
+          - carla-npu-autonomous-driving
+      - name: AEB · TTC · Kalman Filter
+        projects:
+          - carla-npu-autonomous-driving
+      - name: MATLAB · Simulink · Stateflow
+        projects:
+          - lka-control
+      - name: PID Control
+        projects:
+          - lka-control
+      - name: Bicycle Model
+        projects:
+          - lka-control
+  - group: AI Agent
+    items:
+      - name: LangGraph
+        projects:
+          - ai-agent-dev-environment
+      - name: Coding Agent (Codex · Kiro · Claude Code)
+        projects:
+          - ai-agent-dev-environment
+          - carla-npu-autonomous-driving
+      - name: MCP
+        projects:
+          - ai-agent-dev-environment
+      - name: Handoff · Review · Human Approval
+        projects:
+          - ai-agent-dev-environment
+  - group: Edge AI / NPU
+    items:
+      - name: Furiosa RNGD
+        projects:
+          - carla-npu-autonomous-driving
+      - name: NPU 모델 포팅 · Graph Rewrite
+        projects:
+          - carla-npu-autonomous-driving
+      - name: BF16 · W8 Quantization 평가
+        projects:
+          - carla-npu-autonomous-driving
+      - name: Latency · Data Age 측정
+        projects:
+          - carla-npu-autonomous-driving
+      - name: CUDA Graph
+        projects:
+          - carla-npu-autonomous-driving
+  - group: Engineering
+    items:
+      - name: Git · Git worktree
+        projects:
+          - ai-agent-dev-environment
+      - name: GitHub Actions
+        projects:
+          - ai-agent-dev-environment
+      - name: pytest · Regression Test
+        projects:
+          - carla-npu-autonomous-driving
+          - ai-agent-dev-environment
+          - lane-segmentation
+      - name: Docker Compose
+        projects:
+          - council-minutes-ai
+      - name: PostgreSQL · pgvector
+        projects:
+          - council-minutes-ai
+      - name: SSH
+        projects:
+          - carla-npu-autonomous-driving
 other_experience:
   - title: Flitto HTML 검수
     period: 2025.08 – 2025.09

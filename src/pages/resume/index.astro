@@ -1,5 +1,234 @@
 ---
-import Placeholder from '../../components/Placeholder.astro';
+/**
+ * Web Resume. 모든 사실·수치는 data/career.public.yaml 에서 읽는다.
+ * 특정 기업용 이력서(PDF)는 공개하지 않는다. 공개용 PDF가 생기기 전까지는 브라우저 인쇄(A4)만 제공.
+ */
+import { getCollection, getEntry } from 'astro:content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { getProfile, getProjects, githubUrl, periodLabel, projectHref, getCaseSlugs } from '../../lib/career';
+import { SITE } from '../../data/site';
+
+const profile = await getProfile();
+const projects = await getProjects();
+const bySlug = new Map(projects.map((p) => [p.slug, p]));
+const caseSlugs = await getCaseSlugs();
+
+const selected = projects.filter((p) => p.web?.resume).sort((a, b) => a.web!.resume!.order - b.web!.resume!.order);
+const hrefs = new Map(await Promise.all(projects.map(async (p) => [p.slug, await projectHref(p.slug)] as const)));
+
+const skills = (await getCollection('skills')).sort((a, b) => a.id.localeCompare(b.id)).map((e) => e.data);
+const extras = (await getEntry('extras', 'extras'))!.data;
+
+// 리더십: 프로젝트의 leadership_role (팀 프로젝트만) + 활동
+const leadership = projects
+  .filter((p) => p.leadership_role && typeof p.team_size === 'number' && p.team_size > 1)
+  .map((p) => ({ title: p.leadership_role as string, detail: `${p.web?.short_title ?? p.title} · ${p.team_size}인 팀`, href: hrefs.get(p.slug)! }));
+const activities = extras.other_experience.filter((x) => x.section === '활동');
+const otherExp = extras.other_experience.filter((x) => x.section !== '활동');
+
+const edu = profile.education;
+const ROWS = [
+  ['문제', 'problem'],
+  ['역할', 'role'],
+  ['결과', 'result'],
+] as const;
 ---
 
-<Placeholder title="이력서" step="Step 6" />
+<BaseLayout title="이력서" description={`${profile.name_ko} (${profile.name_en}) · ${profile.identity} 이력서`}>
+  <div class="resume container-page max-w-5xl py-12 sm:py-16 print:max-w-none print:px-0 print:py-0">
+    <!-- Hero -->
+    <header class="border-b border-line pb-8 print:pb-4">
+      <p class="kicker print:hidden">Resume</p>
+      <h1 class="mt-3 font-mono text-4xl print:mt-0 print:text-3xl font-extrabold tracking-wide text-fg sm:text-5xl">{profile.name_en}</h1>
+      <p class="mt-1 text-sm text-muted">{profile.name_ko}</p>
+      <p class="mt-4 text-xl font-semibold text-accent sm:text-2xl">{profile.identity}</p>
+      <ul class="mt-5 flex flex-wrap gap-x-5 gap-y-1.5 text-sm text-muted" aria-label="연락처">
+        <li><a href={`mailto:${SITE.email}`} class="hover:text-accent">{SITE.email}</a></li>
+        <li><a href={profile.github} class="hover:text-accent" rel="me noopener">{profile.github.replace('https://', '')}</a></li>
+      </ul>
+    </header>
+
+    <!-- Profile -->
+    <section class="resume-section" aria-labelledby="r-profile">
+      <h2 id="r-profile" class="resume-h">Profile</h2>
+      <div class="max-w-3xl space-y-2 text-[15px] leading-relaxed text-fg">
+        {profile.summary.split('\n').filter(Boolean).map((line) => <p>{line}</p>)}
+      </div>
+    </section>
+
+    <!-- Core Skills -->
+    <section class="resume-section" aria-labelledby="r-skills">
+      <h2 id="r-skills" class="resume-h">Core Skills</h2>
+      <div class="grid gap-x-8 gap-y-6 sm:grid-cols-2 print:grid-cols-2 print:gap-y-3">
+        {
+          skills.map((g) => {
+            const used = [...new Set(g.items.flatMap((i) => i.projects))].map((s) => bySlug.get(s)!).filter(Boolean);
+            return (
+              <div class="break-inside-avoid">
+                <h3 class="text-sm font-bold text-fg">{g.group}</h3>
+                <ul class="mt-2 flex flex-wrap gap-1.5 print:mt-1 print:gap-1">
+                  {g.items.map((i) => (
+                    <li class="rounded border border-line bg-surface px-2 py-0.5 text-[13px] text-fg print:px-1.5 print:py-0 print:text-[8.5pt]">{i.name}</li>
+                  ))}
+                </ul>
+                <p class="mt-2 text-xs leading-relaxed text-faint print:hidden">
+                  사용 프로젝트 ·{' '}
+                  {used.map((p, i) => (
+                    <>
+                      {i > 0 && ', '}
+                      <a href={hrefs.get(p.slug)} class="hover:text-accent">
+                        {p.web?.short_title ?? p.title}
+                      </a>
+                    </>
+                  ))}
+                </p>
+              </div>
+            );
+          })
+        }
+      </div>
+    </section>
+
+    <!-- Selected Projects -->
+    <section class="resume-section" aria-labelledby="r-projects">
+      <h2 id="r-projects" class="resume-h">Selected Projects</h2>
+      <div>
+      <ol class="space-y-8 print:space-y-4">
+        {
+          selected.map((p) => {
+            const r = p.web!.resume!;
+            const gh = githubUrl(p);
+            const period = periodLabel(p);
+            return (
+              <li class="break-inside-avoid">
+                <div class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+                  <h3 class="text-base font-bold text-fg sm:text-lg">
+                    {caseSlugs.has(p.slug) ? (
+                      <a href={hrefs.get(p.slug)} class="hover:text-accent">
+                        {p.title}
+                      </a>
+                    ) : (
+                      p.title
+                    )}
+                  </h3>
+                  {period && <span class="font-mono text-xs text-faint">{period}</span>}
+                </div>
+                <p class="mt-1.5">
+                  <span class="inline-block rounded border border-accent/40 bg-accent-soft px-2 py-0.5 text-xs font-semibold text-accent print:border-line print:bg-transparent print:text-fg">
+                    {p.web!.role_label}
+                  </span>
+                </p>
+                <dl class="mt-3 grid gap-x-4 gap-y-1.5 text-sm leading-relaxed sm:grid-cols-[3rem_minmax(0,1fr)]">
+                  {ROWS.map(([label, key]) => (
+                    <>
+                      <dt class="text-xs font-semibold text-faint sm:pt-0.5">{label}</dt>
+                      <dd class:list={['text-muted', key === 'result' && 'text-fg']}>{r[key]}</dd>
+                    </>
+                  ))}
+                </dl>
+                <p class="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs">
+                  {caseSlugs.has(p.slug) && (
+                    <a href={hrefs.get(p.slug)} class="text-accent hover:underline print:hidden">
+                      Case Study →
+                    </a>
+                  )}
+                  {gh ? (
+                    <a href={gh} class="resume-url text-muted hover:text-accent" rel="noopener">
+                      GitHub
+                    </a>
+                  ) : (
+                    <span class="text-faint">소스 비공개</span>
+                  )}
+                </p>
+              </li>
+            );
+          })
+        }
+      </ol>
+      <p class="mt-6 text-xs text-faint print:hidden">
+        수치는 측정 조건(시뮬레이션, Local Holdout, 대회 종료 후 제출 등)과 함께 적었습니다. 전체 프로젝트는 <a href="/projects/" class="underline hover:text-accent">프로젝트</a>에 있습니다.
+      </p>
+      </div>
+    </section>
+
+    <!-- Education -->
+    <section class="resume-section" aria-labelledby="r-edu">
+      <h2 id="r-edu" class="resume-h">Education</h2>
+      <div>
+        <p class="font-bold text-fg">{edu.school}</p>
+        <p class="mt-0.5 text-sm text-muted">{edu.major} · {edu.status}</p>
+      </div>
+    </section>
+
+    <!-- Training -->
+    {
+      profile.training.length > 0 && (
+        <section class="resume-section" aria-labelledby="r-training">
+          <h2 id="r-training" class="resume-h">Training</h2>
+          <ul class="space-y-2">
+            {profile.training.map((t) => (
+              <li class="flex flex-wrap items-baseline justify-between gap-x-4">
+                <span class="font-bold text-fg">{t.name}</span>
+                <span class="font-mono text-xs text-faint">
+                  {t.period}
+                  {t.hours && ` · ${t.hours}h`}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )
+    }
+
+    <!-- Leadership / Activities -->
+    <section class="resume-section" aria-labelledby="r-lead">
+      <h2 id="r-lead" class="resume-h">Leadership · Activities</h2>
+      <ul class="space-y-2 text-sm">
+        {
+          leadership.map((l) => (
+            <li>
+              <span class="font-semibold text-fg">{l.title}</span>
+              <span class="text-muted"> — {l.detail}</span>
+            </li>
+          ))
+        }
+        {
+          activities.map((a) => (
+            <li class="flex flex-wrap items-baseline justify-between gap-x-4">
+              <span class="text-fg">{a.title}</span>
+              {a.period && <span class="font-mono text-xs text-faint">{a.period}</span>}
+            </li>
+          ))
+        }
+        {
+          otherExp.map((a) => (
+            <li class="flex flex-wrap items-baseline justify-between gap-x-4">
+              <span class="text-fg">{a.title}</span>
+              {a.period && <span class="font-mono text-xs text-faint">{a.period}</span>}
+            </li>
+          ))
+        }
+      </ul>
+    </section>
+
+    <!-- Certifications / Languages -->
+    <section class="resume-section" aria-labelledby="r-cert">
+      <h2 id="r-cert" class="resume-h">Certifications · Languages</h2>
+      <div class="grid gap-4 text-sm sm:grid-cols-2 print:grid-cols-2">
+        <ul class="space-y-1 text-fg">{extras.certifications.map((c) => <li>{c}</li>)}</ul>
+        <ul class="space-y-1 text-fg">{extras.languages.map((c) => <li>{c}</li>)}</ul>
+      </div>
+    </section>
+
+    <!-- Download / Print -->
+    <section class="resume-section print:hidden" aria-labelledby="r-dl">
+      <h2 id="r-dl" class="resume-h">Download</h2>
+      <div>
+        <button type="button" class="btn-ghost" onclick="window.print()">인쇄 · PDF로 저장</button>
+        <p class="mt-3 text-xs leading-relaxed text-faint">
+          이 페이지는 A4 인쇄에 맞춰 정리되어 있습니다. 브라우저 인쇄에서 "PDF로 저장"을 고르면 같은 내용의 PDF를 받을 수 있습니다.
+        </p>
+      </div>
+    </section>
+  </div>
+</BaseLayout>

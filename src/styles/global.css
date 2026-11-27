@@ -93,6 +93,29 @@
   @apply inline-flex items-center rounded border border-line px-2 py-0.5 font-mono text-[11px] text-muted;
 }
 
+/* Shiki 이중 테마: 테마 전환에 JS 불필요 */
+[data-theme="dark"] .astro-code,
+[data-theme="dark"] .astro-code span {
+  color: var(--shiki-dark);
+  background-color: var(--shiki-dark-bg);
+}
+[data-theme="light"] .astro-code,
+[data-theme="light"] .astro-code span {
+  color: var(--shiki-light);
+  background-color: var(--shiki-light-bg);
+}
+[data-theme] .astro-code span {
+  background-color: transparent;
+}
+
+/* Web Resume */
+@utility resume-section {
+  @apply grid gap-3 border-b border-line py-8 last:border-b-0 lg:grid-cols-[11rem_minmax(0,1fr)] lg:gap-8;
+}
+@utility resume-h {
+  @apply pt-0.5 font-mono text-xs font-semibold tracking-[0.16em] text-accent uppercase;
+}
+
 /* Case Study / 블로그 본문 */
 @layer components {
   .case-prose {
@@ -125,6 +148,19 @@
   .case-prose :where(blockquote:not(.not-prose *)) {
     @apply my-6 rounded-r border-l-2 border-accent bg-surface px-4 py-3 text-fg;
   }
+  /* 코드 블록: Shiki 이중 테마 (가로 스크롤, 줄바꿈 없음) */
+  .case-prose :where(pre:not(.not-prose *)) {
+    @apply my-6 overflow-x-auto rounded-lg border border-line px-4 py-3.5 text-[13px] leading-relaxed;
+  }
+  .case-prose :where(pre:not(.not-prose *) code) {
+    @apply bg-transparent p-0 text-[inherit] text-fg;
+  }
+  .case-prose :where(hr:not(.not-prose *)) {
+    @apply my-10 border-line;
+  }
+  .case-prose :where(img:not(.not-prose *)) {
+    @apply my-6 rounded-lg border border-line;
+  }
   /* 표는 가로 스크롤로 모바일에서도 깨지지 않게 */
   .case-prose :where(table:not(.not-prose *)) {
     @apply my-6 block w-full overflow-x-auto text-sm;
@@ -134,6 +170,69 @@
   }
   .case-prose :where(td:not(.not-prose *)) {
     @apply min-w-[4.5rem] border-b border-line px-3 py-2 align-top text-[13px] text-fg tabular-nums [overflow-wrap:normal];
+  }
+}
+
+/* 인쇄: 밝은 배경, 탐색·테마·CTA 제거, A4 */
+@media print {
+  @page {
+    size: A4;
+    margin: 14mm 14mm 16mm;
+  }
+  html[data-theme] {
+    --bg: #ffffff;
+    --surface: #ffffff;
+    --surface-2: #f1f3f5;
+    --border: #d0d7de;
+    --text: #111111;
+    --muted: #333a42;
+    --faint: #555e68;
+    --accent: #0b5f6e;
+    --accent-soft: transparent;
+    color-scheme: light;
+    font-size: 10.5pt;
+  }
+  body > header,
+  body > footer,
+  body > a[href="#main"] {
+    display: none !important;
+  }
+  * {
+    box-shadow: none !important;
+  }
+  html[data-theme] .astro-code,
+  html[data-theme] .astro-code span {
+    color: var(--shiki-light);
+    background-color: transparent;
+  }
+  a {
+    text-decoration: none;
+  }
+  /* 외부 링크는 주소를 함께 인쇄 */
+  .resume a.resume-url[href^="http"]::after,
+  .case-prose a[href^="http"]::after {
+    content: " (" attr(href) ")";
+    font-size: 0.85em;
+    color: var(--faint);
+    overflow-wrap: anywhere;
+  }
+  .resume-section {
+    grid-template-columns: 7.5rem minmax(0, 1fr);
+    gap: 0.75rem;
+    padding-block: 0.6rem;
+  }
+  .resume-h {
+    letter-spacing: 0.06em;
+  }
+  h1,
+  h2,
+  h3 {
+    break-after: avoid;
+  }
+  pre,
+  table,
+  figure {
+    break-inside: avoid;
   }
 }
 

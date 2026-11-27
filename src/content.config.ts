@@ -2,6 +2,7 @@ import { defineCollection } from 'astro:content';
 import { file, glob } from 'astro/loaders';
 import { z } from 'astro/zod';
 import { load as loadYaml } from 'js-yaml';
+import { BLOG_CATEGORIES, type BlogCategory } from './data/blog';
 
 /**
  * data/career.public.yaml (비공개 원본에서 투영된 공개 데이터)이 사이트의 Single Source of Truth.
@@ -62,6 +63,8 @@ const projects = defineCollection({
           tags: z.array(z.string()).min(1).max(5),
           problem: z.string(),
           role_label: z.string(),
+          /** 좁은 자리(이력서 근거 목록, 블로그 관련 프로젝트)용 짧은 이름 */
+          short_title: z.string(),
           /** 대표 수치 1개. scope(측정 범위)는 필수 */
           highlight: z.object({ value: z.string(), label: z.string(), scope: z.string() }).strict().optional(),
           /** 정량 수치가 맞지 않는 프로젝트의 핵심 결과 */
@@ -72,6 +75,11 @@ const projects = defineCollection({
             .strict()
             .optional(),
           image: z.string().optional(),
+          /** Web Resume 요약 (문제 / 역할 / 결과) */
+          resume: z
+            .object({ order: z.number(), problem: z.string(), role: z.string(), result: z.string() })
+            .strict()
+            .optional(),
         })
         .strict()
         .refine((w) => !(w.highlight && w.outcome), { message: 'highlight와 outcome 중 하나만 사용' })
@@ -91,9 +99,42 @@ const profile = defineCollection({
       identity: z.string(),
       tagline: z.string(),
       philosophy: z.string(),
+      summary: z.string(),
       github: z.url(),
+      education: z.object({ school: z.string(), major: z.string(), status: z.string() }).loose(),
+      training: z.array(z.object({ name: z.string(), period: z.string(), hours: z.number().optional() })).default([]),
     })
     .loose(),
+});
+
+/** Web Resume Core Skills. 기술마다 근거 프로젝트(career slug)가 있다 */
+const skills = defineCollection({
+  loader: file(CAREER_YAML, {
+    parser: (text) =>
+      ((loadYaml(text) as { skills?: Array<{ group: string; items: unknown[] }> }).skills ?? []).map((g, i) => ({
+        id: String(i).padStart(2, '0'),
+        ...g,
+      })),
+  }),
+  schema: z.object({
+    group: z.string(),
+    items: z.array(z.object({ name: z.string(), projects: z.array(z.string()).min(1) }).strict()).min(1),
+  }),
+});
+
+/** 이력서 하단 경험 · 자격 */
+const extras = defineCollection({
+  loader: file(CAREER_YAML, {
+    parser: (text) => {
+      const d = loadYaml(text) as Record<string, unknown>;
+      return [{ id: 'extras', other_experience: d.other_experience ?? [], certifications: d.certifications ?? [], languages: d.languages ?? [] }];
+    },
+  }),
+  schema: z.object({
+    other_experience: z.array(z.object({ title: z.string(), period: z.string().optional(), section: z.string() }).strict()),
+    certifications: z.array(z.string()),
+    languages: z.array(z.string()),
+  }),
 });
 
 /**
@@ -115,26 +156,28 @@ const cases = defineCollection({
   }),
 });
 
+/**
+ * 기술 블로그. publishedAt(글 작성일)과 projectPeriod(다룬 프로젝트 기간)는 분리한다.
+ * draft: true 는 production build에서 페이지·목록·RSS·sitemap 모두 제외.
+ */
 const blog = defineCollection({
   loader: glob({ base: './src/content/blog', pattern: '**/*.{md,mdx}' }),
-  schema: z.object({
-    title: z.string(),
-    description: z.string(),
-    publishedAt: z.coerce.date(),
-    projectPeriod: z.string().optional(),
-    category: z.enum([
-      'Autonomous Driving',
-      'Computer Vision',
-      'AI Agent',
-      'Edge AI / NPU',
-      'Automotive Software',
-      'Paper Study',
-      'Project Retrospective',
-    ]),
-    tags: z.array(z.string()).default([]),
-    relatedProjects: z.array(z.string()).default([]),
-    status: z.enum(['published', 'draft']).default('draft'),
-  }),
+  schema: z
+    .object({
+      title: z.string(),
+      description: z.string().max(200),
+      publishedAt: z.coerce.date(),
+      updatedAt: z.coerce.date().optional(),
+      projectPeriod: z.string().optional(),
+      category: z.enum(Object.keys(BLOG_CATEGORIES) as [BlogCategory, ...BlogCategory[]]),
+      tags: z.array(z.string()).min(1).max(6),
+      series: z.string().optional(),
+      draft: z.boolean(),
+      featured: z.boolean().default(false),
+      relatedProjects: z.array(z.string()).default([]),
+    })
+    .strict()
+    .refine((d) => !d.updatedAt || d.updatedAt >= d.publishedAt, { message: 'updatedAt은 publishedAt 이후여야 함' }),
 });
 
-export const collections = { projects, profile, cases, blog };
+export const collections = { projects, profile, skills, extras, cases, blog };
