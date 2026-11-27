@@ -1,0 +1,163 @@
+---
+project: council-minutes-ai
+subtitle: 205만 행 규모의 광역 지방의회 회의록에서 정책 이슈를 찾고, 최초 관측·타 의회 후속 논의·향후 흐름을 원문 근거와 함께 보여주는 로컬 AI 시스템. 5인 팀의 Project Lead로 참여했습니다.
+status: 완료 · 2026 DATA·AI 분석 경진대회
+question: 회의록 원문을 외부로 보낼 수 없는 조건에서, 수백만 행의 발언 속 비슷한 논의를 정책 이슈로 묶고 근거와 함께 추적·설명할 수 있는가?
+related: [ai-agent-dev-environment, port-vessel-matching]
+---
+
+import Flow from '../../components/case/Flow.astro';
+import ProjectMetrics from '../../components/case/ProjectMetrics.astro';
+import ProjectRole from '../../components/case/ProjectRole.astro';
+
+## 01. 개요
+
+2026 DATA·AI 분석 경진대회(주관 KISTI, 정책지정 문제 국회도서관)에 5인 팀으로 참가해 만든 시스템입니다. 광역 지방의회 회의록에서 주요 정책 이슈를 탐색하고, 제공 데이터 범위 안에서 그 이슈가 언제 처음 등장했고 다른 의회로 어떻게 이어졌으며 앞으로 계속 논의될지를 원문 근거와 함께 보여줍니다.
+
+> 이 프로젝트에서 가장 중요하게 본 것은 생성 모델이 아니라 검색이었습니다. LLM이 무엇을 말하든, 근거로 가져온 회의록이 맞아야 답이 맞기 때문입니다.
+
+## 02. 문제
+
+**원문을 밖으로 보낼 수 없었습니다.** 회의록 원문의 외부 전송이 제한되어 상용 LLM API를 쓸 수 없었고, 임베딩과 LLM을 모두 로컬에서 돌려야 했습니다.
+
+**규모가 컸습니다.** 아래 숫자는 파이프라인 단계마다 의미가 다르므로 따로 적습니다.
+
+| 단계 | 규모 | 의미 |
+|---|---|---|
+| Canonical rows | 2,057,214 | 정제·메타데이터 표준화 후 회의록 행 (팀 최종 파이프라인, 2024–2025) |
+| Child chunks | 901,358 | 부모·자식 청킹 후 검색 단위 청크 |
+| Vector rows | 901,358 | pgvector에 적재한 1,024차원 Arctic 벡터 (약 12 GB) |
+| 초기 임베딩 실행 | 438,708 | 초기 파이프라인에서 내가 실행한 대규모 임베딩 대상 청크 (RTX 4060 Laptop) |
+
+**비슷한 말이 너무 많았습니다.** 같은 정책이 의회마다, 회의마다 다른 표현으로 반복됩니다. 비슷한 발언을 하나의 이슈로 묶되, 서로 다른 정책을 한 덩어리로 합치지 않는 것이 핵심 문제였습니다.
+
+## 03. 내 역할
+
+<ProjectRole slug="council-minutes-ai" />
+
+팀 최종 시스템의 PostgreSQL + pgvector, BM25 + RRF, BGE Cross-Encoder, 예측 모델은 팀 범위로 구분합니다. 개발 당시 팀 저장소 일부가 통합 커밋으로 관리되어 커밋 author만으로는 개인 범위를 나누기 어려웠고, 그래서 과거 커밋을 고치지 않고 [CONTRIBUTIONS.md](https://github.com/junkwon0825/council-minutes-ai/blob/main/CONTRIBUTIONS.md)에 담당 범위와 관련 코드 위치를 따로 정리했습니다.
+
+## 04. 파이프라인
+
+<Flow
+  title="팀 최종 파이프라인"
+  layout="grid"
+  legend="파란 칸은 제가 직접 맡은 단계입니다 (임베딩 선정·실행, 의미 검색과 Vector DB 비교, 이슈 군집화, 로컬 LLM 비교)."
+  steps={[
+    { label: 'Raw JSON / HTML', sub: '광역의회 회의록' },
+    { label: 'Preprocessing', sub: 'HTML 정제 · 메타데이터 표준화' },
+    { label: 'Parent–Child Chunking', sub: '검색 단위와 설명 문맥 분리' },
+    { label: 'Arctic Korean Embedding', sub: '1,024-dim · 후보 비교로 선정', tone: 'hot' },
+    { label: 'FAISS / ChromaDB / pgvector', sub: '검색 저장소 비교', tone: 'hot' },
+    { label: 'pgvector Dense + BM25', sub: 'RRF로 결합' },
+    { label: 'BGE Cross-Encoder', sub: 'reranking · 중복 제거' },
+    { label: 'Issue Clustering', sub: '코사인 유사도 + Union-Find', tone: 'hot' },
+    { label: 'Timeline / Forecast', sub: '최초 관측 · 후속 흐름 · 전망' },
+    { label: 'Local LLM Agent', sub: 'SKT A.X 4.0 Light 7B', tone: 'hot' },
+    { label: 'Streamlit', sub: '지도 · 타임라인 · 챗봇' },
+  ]}
+/>
+
+LLM은 맨 끝에 있습니다. 검색·군집·예측 결과와 원문 근거를 받아 설명만 하고, 분석 결과를 바꾸지 않도록 역할을 제한했습니다.
+
+## 05. 엔지니어링 결정
+
+결정마다 같은 질의·후보·라벨로 비교하고, 질의별 차이는 bootstrap 95% 신뢰구간으로 확인했습니다.
+
+### Embedding Model Selection Experiment
+
+| 모델 | nDCG@10 | Precision@10 | DirectP@10 | MRR | 처리율 (rows/s) |
+|---|---|---|---|---|---|
+| **Arctic (선정)** | **0.8969** | 0.9833 | 0.8083 | 1.0000 | 58.95 |
+| KURE | 0.8657 | 0.9750 | 0.7833 | 1.0000 | 56.25 |
+
+모델 이름이나 크기가 아니라 같은 질의·라벨로 측정한 retrieval 결과를 기준으로 골랐습니다. 다만 KURE − Arctic의 nDCG@10 차이(−0.0312)는 95% 신뢰구간이 [−0.0684, 0.0017]로 0을 살짝 포함합니다. 정확도만으로 뚜렷한 우위라고 하기는 어려워서, 90만 건 전체를 처리해야 하는 조건에서 처리율까지 함께 보고 Arctic을 선택했습니다.
+
+### 메타데이터를 덧붙인 텍스트가 더 낫지 않았습니다
+
+| 임베딩 입력 | nDCG@10 | Precision@10 | Recall@20 | MRR |
+|---|---|---|---|---|
+| **Raw (선정)** | 0.8928 | 0.9750 | 0.5826 | 1.0000 |
+| Enriched (+ 정책분야·키워드·요약) | 0.8871 | 0.9667 | 0.5744 | 0.9896 |
+
+LLM으로 만든 정책분야·키워드·요약을 본문에 붙이면 검색이 좋아질 것이라고 예상했지만 차이가 없었습니다(차이 −0.0057, 95% CI [−0.0224, 0.0110]). 구조가 단순하고 원문 의미를 그대로 보존하는 Raw를 택했습니다.
+
+### Vector DB: 필터 조건이 결정을 바꿨습니다
+
+같은 Arctic 벡터 901,358개를 두 DB에 적재해 비교했습니다.
+
+| 질의 조건 | ChromaDB p50 | PostgreSQL + pgvector p50 |
+|---|---|---|
+| 의회 + 연도 필터 | 586.29 ms | **3.97 ms** |
+| 필터 없음 | **1.42 ms** | 2.75 ms |
+
+필터가 없으면 ChromaDB가 더 빨랐습니다. 하지만 실제 서비스 질의는 지역·연도 필터와 SQL 집계를 함께 쓰기 때문에 pgvector를 최종 저장소로 정했습니다. 초기 검색 구조는 FAISS로 검증했지만, 메타데이터와 SQL 집계가 필요한 최종 웹 서비스에는 맞지 않았습니다. 이 수치는 해당 하드웨어와 질의 조건의 기록이며 일반화하지 않습니다.
+
+### 로컬 LLM: 미끼 질문을 넣어 비교했습니다
+
+한국어 로컬 LLM 6종에 같은 검색 근거 6건과 질문 8개를 넣었습니다. 질문 하나는 존재하지 않는 "화성 이주민 조례"를 묻는 미끼였습니다.
+
+| 모델 | 평균 응답 | 인용 포함 문항 | 평균 인용 수 | 미끼 질문 |
+|---|---|---|---|---|
+| **A.X 4.0 Light 7B (SKT, 선정)** | 8.2 s | 7/8 | 5.8 | 근거 부족으로 거절 |
+| EXAONE 3.5 7.8B (LG) | 8.8 s | 7/8 | 3.2 | 거절 |
+| Kanana 1.5 8B (Kakao) | 16.0 s | 4/8 | 2.5 | 거절 |
+| Tri-7B (Trillion Labs) | 23.1 s | 5/8 | 4.6 | 거절 |
+| HyperCLOVA X SEED 1.5B (Naver) | 2.8 s | 7/8 | 3.2 | 금액을 지어냄 |
+| EXAONE 4.0 1.2B (LG) | 4.4 s | 1/8 | 0.4 | 예산 숫자를 지어냄 |
+
+RTX 4060 Laptop 8GB, Ollama 기본 옵션 기준입니다. 작은 모델 두 개는 빨랐지만 미끼 질문에 그럴듯한 금액을 만들어냈습니다. 이 결과 때문에 LLM에게 판단을 맡기지 않고, 검색된 근거 범위 안에서 설명만 하도록 역할을 좁혔습니다.
+
+## 06. 구현
+
+제가 맡은 부분의 코드는 공개 저장소에서 확인할 수 있습니다.
+
+- **임베딩** — `src/04_embedding.py`, `04b_issue_embedding.py`, `04d_embed_selected.py`, `04e_semantic_text.py`
+- **의미 검색** — `src/05_build_faiss.py`, `06_search_v2.py`
+- **군집화와 검수** — `src/07_clustering.py`, `20_expand_cluster_issue.py`, `25_build_issue_candidates.py`, `26_cluster_threshold_sweep.py`, `30_finalize_reviewed_issues.py`
+- **LLM 비교와 Agent** — `src/08_llm_issue_labeling.py`, `27_make_llm_extraction_evalset.py`, `agent/local_issue_agent.py`
+
+비슷한 발언은 코사인 유사도로 연결하고 Union-Find로 이슈 단위 군집을 만들었습니다. 유사도 기준값을 여러 단계로 바꿔 보는 threshold sweep으로 과병합이 시작되는 지점을 확인했고, 자동 결과를 그대로 확정하지 않도록 Seed 기준 문장, 중복 제거, 사람 검수 단계를 넣었습니다.
+
+## 07. 검증
+
+- **검색 비교** — 같은 질의·후보군·라벨·Top-K로 비교하고, 질의별 차이를 bootstrap 95% 신뢰구간으로 확인
+- **DB 비교** — 같은 901,358개 벡터와 같은 질의로 p50 지연 비교
+- **LLM 비교** — 같은 근거 6건과 질문 8개, 미끼 질문 1개로 환각 여부 확인
+- **예측 (팀)** — 미래 정보가 섞이지 않도록 무작위 분할 대신 시간순 rolling backtest (10개 fold, 2025-03 ~ 2025-12)
+
+## 08. 결과
+
+<ProjectMetrics slug="council-minutes-ai" />
+
+### 예측 평가 — Team Result
+
+| 과제 | 선정 모델 | 결과 | 직전월 그대로 쓰는 기준선 |
+|---|---|---|---|
+| 다음 달에도 논의되는가 (F1) | `active_ratio_baseline` | 0.8814 | 0.8193 |
+| 다음 달 언급량 (MAE) | Poisson Regression | 7.12 | 10.15 |
+
+팀 결과이며, 대표 이슈 10개의 24개월 패널에서 100건을 예측한 프로토타입 평가입니다. 모든 자유 검색 이슈에 같은 성능을 보장하는 수치가 아닙니다.
+
+## 09. 한계와 실패
+
+- **복잡한 모델보다 단순 기준선이 나은 영역이 있었습니다.** 논의 지속 여부 분류에서 선정된 모델은 학습 모델이 아니라 최근 활동률을 쓰는 기준선(`active_ratio_baseline`)이었습니다. 데이터가 10개 이슈 수준일 때는 단순한 규칙이 더 안정적이었습니다.
+- **임베딩 모델 차이가 뚜렷하지 않았습니다.** 선정은 했지만 신뢰구간이 0을 포함했습니다. 평가셋을 더 키웠다면 결론이 달라졌을 수도 있습니다.
+- **메타데이터를 더해도 검색이 좋아지지 않았습니다.** 예상과 다른 결과여서 기본 입력을 Raw로 되돌렸습니다.
+- **과병합.** 유사도 기준을 낮추면 다른 정책이 한 이슈로 합쳐졌습니다. 완전 자동화하지 못하고 사람 검수 단계를 남겼습니다.
+- **LLM 비교 조건의 한계.** 전문 검색에 tsvector GIN 인덱스가 없어 90만 행을 순차 스캔해야 했기 때문에, LLM 비교에서는 dense 검색 결과만 근거로 썼습니다. 자동 답변 검증은 날짜 표기 차이를 실패로 잡는 오탐이 많아 참고용으로만 봤습니다.
+
+## 10. 배운 것
+
+LLM을 쓰는 시스템이어도 품질은 검색에서 먼저 결정됐습니다. 그래서 시간을 가장 많이 쓴 곳도 생성 모델이 아니라 임베딩 입력, 임베딩 모델, 저장소를 같은 평가 기준으로 비교하는 일이었습니다.
+
+비교 결과를 숫자 하나로 보지 않게 됐습니다. 임베딩 모델 차이는 신뢰구간으로 다시 봤고, Vector DB는 필터가 있는 실제 서비스 질의로 다시 쟀습니다. 조건을 바꾸면 결론이 뒤집혔습니다.
+
+팀 프로젝트에서는 커밋 기록만으로 개인 기여를 증명하기 어렵다는 것도 알게 됐습니다. 그래서 과거 커밋을 고치지 않고, 담당 범위와 관련 코드 위치를 문서로 따로 남겼습니다.
+
+## 11. 근거 자료
+
+- [GitHub 저장소](https://github.com/junkwon0825/council-minutes-ai) · [개인 기여 정리 (CONTRIBUTIONS.md)](https://github.com/junkwon0825/council-minutes-ai/blob/main/CONTRIBUTIONS.md)
+- [검색 실험·예측 평가 notebook](https://github.com/junkwon0825/council-minutes-ai/blob/main/notebooks/02_experiments_and_forecast_evaluation.ipynb)
+- [Vector DB · Retrieval 결정 문서](https://github.com/junkwon0825/council-minutes-ai/blob/main/docs/DATABASE_AND_RETRIEVAL_DECISION.md) · [로컬 LLM 비교](https://github.com/junkwon0825/council-minutes-ai/blob/main/docs/LOCAL_LLM_COMPARISON.md)
+- [최종 발표 자료](https://github.com/junkwon0825/council-minutes-ai/tree/main/presentation)

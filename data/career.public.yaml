@@ -215,7 +215,7 @@ projects:
       - 외부 전송 제한 → 로컬 임베딩·로컬 LLM 구조
       - FAISS/ChromaDB로 검증 후 메타데이터 필터·SQL 집계 때문에 pgvector 최종 채택
       - LLM은 예측 결과를 바꾸지 않고 근거를 설명하는 역할로 제한
-      - 최종 LLM SKT A.X 4.0 Light 7B (Qwen3 8B는 후보 비교로만 언급)
+      - '최종 LLM: SKT A.X 4.0 Light 7B — 한국어 로컬 LLM 6종을 같은 근거 6건 · 질문 8개(미끼 1개 포함)로 비교해 선정'
     lessons:
       - 메타데이터를 더 넣는다고 검색이 좋아지지 않는다. 평가셋으로 확인해야 한다
     github: https://github.com/junkwon0825/council-minutes-ai
@@ -229,7 +229,7 @@ projects:
         - Retrieval
         - Vector Search
         - Local LLM
-      problem: 외부 API 없이 43만 청크의 회의록에서 정책 이슈와 근거를 찾는 로컬 AI 시스템
+      problem: 외부 API 없이 205만 행 규모의 지방의회 회의록에서 정책 이슈와 원문 근거를 찾는 로컬 AI 시스템
       role_label: 5인 팀 · Project Lead
       highlight:
         value: '0.8969'

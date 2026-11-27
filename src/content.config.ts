@@ -108,6 +108,10 @@ const cases = defineCollection({
     status: z.string(),
     question: z.string(),
     disclaimer: z.string().optional(),
+    /** 하단 관련 프로젝트 (career slug) */
+    related: z.array(z.string()).default([]),
+    /** 소스 비공개 등 상단 알림 */
+    notice: z.string().optional(),
   }),
 });
 
