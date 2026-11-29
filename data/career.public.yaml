@@ -160,7 +160,7 @@ projects:
     period: '2026'
     project_type: team_competition
     competition: 2026 DATA·AI 분석 경진대회 (주관 KISTI, 정책지정 문제 국회도서관)
-    team_size: 5
+    team_size: 6
     leadership_role: 팀장 (Project Lead)
     status: completed
     summary: 광역 지방의회 회의록에서 정책 이슈를 찾아 최초 관측 시점, 타 의회 후속 논의, 향후 흐름을 원문 근거와 함께 제시하는 로컬 AI 시스템.
@@ -241,7 +241,7 @@ projects:
         - Vector Search
         - Local LLM
       problem: 외부 API 없이 205만 행 규모의 지방의회 회의록에서 정책 이슈와 원문 근거를 찾는 로컬 AI 시스템
-      role_label: 5인 팀 · Project Lead
+      role_label: 6인 팀 · Project Lead
       short_title: 의정 이슈 레이더
       resume:
         order: 2
