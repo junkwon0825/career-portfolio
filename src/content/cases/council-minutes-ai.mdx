@@ -9,6 +9,8 @@ related: [ai-agent-dev-environment, port-vessel-matching]
 import Flow from '../../components/case/Flow.astro';
 import ProjectMetrics from '../../components/case/ProjectMetrics.astro';
 import ProjectRole from '../../components/case/ProjectRole.astro';
+import Figure from '../../components/case/Figure.astro';
+import finalDemo from '../../assets/projects/council-final-demo-map.jpg';
 
 ## 01. 개요
 
@@ -129,6 +131,14 @@ RTX 4060 Laptop 8GB, Ollama 기본 옵션 기준입니다. 작은 모델 두 개
 ## 08. 결과
 
 <ProjectMetrics slug="council-minutes-ai" />
+
+<Figure
+  src={finalDemo}
+  alt="최종 제출 시연 화면. 왼쪽에 한반도 지도 위에 의회별 최초 관측 순서가 표시되고 서울특별시의회가 첫 번째로 선택되어 있으며, 오른쪽에는 전라남도의회·충청남도의회·충청북도의회의 문서 수와 가장 이른 매칭 날짜가 보인다. 발언 본문과 회의록 제목은 검은 막대로 가렸다"
+  caption="최종 제출 시연 화면(일부 가림). 로컬에서 실행한 대시보드 화면이며, 합성 데이터로 배포한 공개 데모와는 다른 화면입니다. 발언 본문과 회의록 제목·회차는 가렸습니다."
+  source="최종 발표 자료 20쪽"
+  sourceHref="https://github.com/junkwon0825/council-minutes-ai/tree/main/presentation"
+/>
 
 ### 예측 평가 — Team Result
 
