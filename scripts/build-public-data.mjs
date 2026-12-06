@@ -27,6 +27,12 @@ if (!existsSync(input)) {
   process.exit(1);
 }
 
+// MANUAL OVERRIDE 가드: 공개 파일이 수동 수정본이면 원본 동기화 전에는 덮어쓰지 않는다.
+if (existsSync(output) && readFileSync(output, 'utf8').startsWith('# MANUAL OVERRIDE') && !process.argv.includes('--force')) {
+  console.error(`${output} 는 MANUAL OVERRIDE 상태입니다. 변경을 비공개 원본에 옮긴 뒤 --force 로 재생성하세요.`);
+  process.exit(1);
+}
+
 const INTERNAL = /user_statement|needs_verification|not_supported/;
 const isInternal = (v) => typeof v === 'string' && INTERNAL.test(v.trim()) && v.trim().split(/\s+/).length === 1;
 

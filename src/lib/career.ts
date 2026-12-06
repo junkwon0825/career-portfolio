@@ -24,6 +24,7 @@ export async function getFeaturedProjects() {
     'port-vessel-matching',
     'lane-segmentation',
     'lka-control',
+    'smart-factory-npu',
   ];
   const bySlug = new Map((await getProjects()).map((p) => [p.slug, p]));
   return priority.map((slug) => bySlug.get(slug)).filter((p): p is Project => Boolean(p));

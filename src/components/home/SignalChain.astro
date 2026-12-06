@@ -1,6 +1,6 @@
 ---
 /**
- * Perception → Reasoning → Control → Physical System 각 단계에 실제로 해본 것을 연결한다.
+ * Perception → Edge Inference → Control → Physical AI 각 단계에 실제로 해본 것을 연결한다.
  * 실물 단계는 현재 범위를 그대로 표시한다. (평평한 4열 스트립, 모바일 1열)
  */
 import { projectHref } from '../../lib/career';
@@ -9,7 +9,7 @@ const stages = [
   { key: 'Perception', items: ['U-Net 차선 분할', 'YOLO26n 객체 탐지'], slug: 'lane-segmentation' },
   { key: 'Edge Inference', items: ['Furiosa RNGD 포팅', 'GPU·NPU 같은 프레임 비교'], slug: 'carla-npu-autonomous-driving' },
   { key: 'Control', items: ['TTC 기반 AEB', 'LKA Lateral·Yaw PID'], slug: 'lka-control' },
-  { key: 'Physical System', items: ['소형 실물 미니카', 'Smart Factory (진행 중)'], slug: 'mini-car', partial: true },
+  { key: 'Physical AI', items: ['LKA 후속 실물 미니카', 'Smart Factory (진행 중)'], slug: 'smart-factory-npu', partial: true },
 ];
 const links = await Promise.all(stages.map((s) => projectHref(s.slug)));
 ---
@@ -28,5 +28,5 @@ const links = await Promise.all(stages.map((s) => projectHref(s.slug)));
       ))
     }
   </ol>
-  <p class="mt-3 text-xs leading-relaxed text-faint">CARLA는 시뮬레이션이고, 실물 하드웨어 경험은 소형 미니카까지입니다.</p>
+  <p class="mt-3 text-xs leading-relaxed text-faint">CARLA는 시뮬레이션이고, 실물 하드웨어 경험은 LKA 후속 미니카까지입니다. Smart Factory는 팀 프로젝트로 진행 중입니다.</p>
 </div>

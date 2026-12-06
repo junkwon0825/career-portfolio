@@ -1,9 +1,9 @@
 ---
 project: lka-control
-subtitle: 학부 3인 팀 프로젝트에서 MATLAB/Simulink 기반 차선 유지 제어 시스템 구현을 주도했습니다. 횡방향 위치 오차와 진행 방향 오차를 각각 PID로 제어하고, Stateflow로 구간별 gain을 바꿨습니다.
-status: 완료 · 원본 학부 프로젝트 + 2026 MATLAB 재구성
+subtitle: 3인 팀 졸업프로젝트에서 MATLAB/Simulink 기반 차선 유지 제어 시스템 구현을 주도했습니다. 횡방향 위치 오차와 진행 방향 오차를 각각 PID로 제어하고, Stateflow로 구간별 gain을 바꿨습니다.
+status: 완료 · 원본 졸업프로젝트 + 2026 MATLAB 재구성
 question: 차선 중앙을 유지하려면 차량의 횡방향 위치 오차와 진행 방향 오차를 어떻게 함께 줄여야 하는가?
-related: [mini-car, carla-npu-autonomous-driving]
+related: [carla-npu-autonomous-driving, smart-factory-npu]
 ---
 
 import Flow from '../../components/case/Flow.astro';
@@ -229,7 +229,7 @@ Lateral PID는 횡방향 위치 오차를, Yaw PID는 진행 방향 오차를 �
 
 2026년에 다시 정리하면서는 원본 결과와 새 결과를 섞지 않는 것이 중요했습니다. 원본 수치는 발표 자료의 기록으로 두고, 재구성은 재구성대로 시험 조건과 결과를 따로 남겼습니다.
 
-이후 별도의 [Vision 기반 미니카](/projects/#automotive) 프로젝트에서 카메라 차선 인식과 PWM 모터 제어를 경험했습니다. 미니카는 이 PID 제어기를 옮긴 것이 아니라 다른 방식의 제어입니다.
+이후 Raspberry Pi 5 기반 미니카에서 차선을 실시간 인식하고 라인을 따라 주행하도록 구현했습니다(2025.08–09). 흐름은 Picamera2 영상 → Gray/Blur · Canny Edge → 좌·우 차선 중심 계산 → 편차 정규화·Deadband → PWM 속도 차등이며, 사용 하드웨어는 Raspberry Pi 5 · Picamera2 · GPIO/PWM · DC Motor · Motor Driver입니다. 미니카는 이 PID 제어기를 옮긴 것이 아니라 다른 방식의 제어입니다.
 
 ## 11. 근거 자료
 

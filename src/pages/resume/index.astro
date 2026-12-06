@@ -20,6 +20,7 @@ const selectedPriority = [
   'port-vessel-matching',
   'lane-segmentation',
   'lka-control',
+  'smart-factory-npu',
 ];
 const selected = selectedPriority.map((slug) => bySlug.get(slug)).filter((p): p is NonNullable<typeof p> => Boolean(p?.web?.resume));
 const hrefs = new Map(await Promise.all(projects.map(async (p) => [p.slug, await projectHref(p.slug)] as const)));
@@ -28,10 +29,8 @@ const skills = (await getCollection('skills'))
   .sort((a, b) => a.id.localeCompare(b.id))
   .map((e) => e.data)
   .filter((group) => group.group !== 'AI Agent');
-const profileSummary = profile.summary.replace(
-  'Computer Vision, AI Agent, Edge AI를 연결해 왔습니다.',
-  'Computer Vision과 AI Systems를 거쳐 Edge AI/NPU로 확장해 왔습니다.',
-);
+const profileSummary = profile.summary;
+const techExp = (await getCollection('technicalExperience')).map((e) => ({ id: e.id, ...e.data })).sort((a, b) => ['rngd', 'paper'].indexOf(a.id) - ['rngd', 'paper'].indexOf(b.id));
 const extras = (await getEntry('extras', 'extras'))!.data;
 
 // 리더십: 프로젝트의 leadership_role (팀 프로젝트만) + 활동
@@ -74,6 +73,39 @@ const ROWS = [
         {profileSummary.split('\n').filter(Boolean).map((line) => <p>{line}</p>)}
       </div>
     </section>
+
+    <!-- Education -->
+    <section class="resume-section" aria-labelledby="r-edu">
+      <h2 id="r-edu" class="resume-h">Education</h2>
+      <div>
+        <p class="font-bold text-fg">{edu.school}</p>
+        <p class="mt-0.5 text-sm text-muted">{edu.major} · {edu.status}</p>
+        {edu.detail && <p class="mt-0.5 text-sm text-muted">{edu.detail}</p>}
+      </div>
+    </section>
+
+    <!-- Training -->
+    {
+      profile.training.length > 0 && (
+        <section class="resume-section" aria-labelledby="r-training">
+          <h2 id="r-training" class="resume-h">Training</h2>
+          <ul class="space-y-2">
+            {profile.training.map((t) => (
+              <li>
+                <div class="flex flex-wrap items-baseline justify-between gap-x-4">
+                  <span class="font-bold text-fg">{t.name}</span>
+                  <span class="font-mono text-xs text-faint">
+                    {t.period}
+                    {t.hours && ` · ${t.hours}h`}
+                  </span>
+                </div>
+                {t.detail && <p class="mt-0.5 text-sm text-muted">{t.detail}</p>}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )
+    }
 
     <!-- Core Skills -->
     <section class="resume-section" aria-labelledby="r-skills">
@@ -174,34 +206,35 @@ const ROWS = [
       </div>
     </section>
 
-    <!-- Education -->
-    <section class="resume-section" aria-labelledby="r-edu">
-      <h2 id="r-edu" class="resume-h">Education</h2>
-      <div>
-        <p class="font-bold text-fg">{edu.school}</p>
-        <p class="mt-0.5 text-sm text-muted">{edu.major} · {edu.status}</p>
+    <!-- Technical Experience: RNGD / Paper Study -->
+    <section class="resume-section" aria-labelledby="r-tech">
+      <h2 id="r-tech" class="resume-h">Technical Experience</h2>
+      <div class="space-y-8 print:space-y-4">
+        {
+          techExp.map((t) => (
+            <div class="break-inside-avoid">
+              <div class="flex flex-wrap items-baseline justify-between gap-x-4">
+                <h3 class="text-base font-bold text-fg">{t.title}</h3>
+                <span class="text-xs text-faint">{t.scope}</span>
+              </div>
+              <ul class="mt-2 space-y-1.5 text-sm leading-relaxed text-muted">{t.lines.map((l) => <li>{l}</li>)}</ul>
+              {t.study_note && <p class="mt-2 text-sm leading-relaxed text-muted">{t.study_note}</p>}
+              {
+                t.weeks && (
+                  <ol class="mt-3 grid gap-x-6 gap-y-1 text-sm sm:grid-cols-2">
+                    {t.weeks.map((w) => (
+                      <li class="text-fg">
+                        <span class="font-mono text-xs text-accent">W{w.week}</span> {w.topic} <span class="text-faint">· {w.note} · {w.slides} slides</span>
+                      </li>
+                    ))}
+                  </ol>
+                )
+              }
+            </div>
+          ))
+        }
       </div>
     </section>
-
-    <!-- Training -->
-    {
-      profile.training.length > 0 && (
-        <section class="resume-section" aria-labelledby="r-training">
-          <h2 id="r-training" class="resume-h">Training</h2>
-          <ul class="space-y-2">
-            {profile.training.map((t) => (
-              <li class="flex flex-wrap items-baseline justify-between gap-x-4">
-                <span class="font-bold text-fg">{t.name}</span>
-                <span class="font-mono text-xs text-faint">
-                  {t.period}
-                  {t.hours && ` · ${t.hours}h`}
-                </span>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )
-    }
 
     <!-- Leadership / Activities -->
     <section class="resume-section" aria-labelledby="r-lead">

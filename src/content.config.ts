@@ -100,7 +100,7 @@ const profile = defineCollection({
       summary: z.string(),
       github: z.url(),
       education: z.object({ school: z.string(), major: z.string(), status: z.string() }).loose(),
-      training: z.array(z.object({ name: z.string(), period: z.string(), hours: z.number().optional() })).default([]),
+      training: z.array(z.object({ name: z.string(), period: z.string(), hours: z.number().optional(), detail: z.string().optional() })).default([]),
     })
     .loose(),
 });
@@ -178,4 +178,18 @@ const blog = defineCollection({
     .refine((d) => !d.updatedAt || d.updatedAt >= d.publishedAt, { message: 'updatedAt은 publishedAt 이후여야 함' }),
 });
 
-export const collections = { projects, profile, skills, extras, cases, blog };
+/** Furiosa RNGD NPU Inference / Serving Path, Technical Paper Study (Final 이력서 문구 기준) */
+const technicalExperience = defineCollection({
+  loader: file(CAREER_YAML, {
+    parser: (text) => ((loadYaml(text) as { technical_experience?: Array<Record<string, unknown> & { id: string }> }).technical_experience ?? []).map((t) => ({ ...t })),
+  }),
+  schema: z.object({
+    title: z.string(),
+    scope: z.string(),
+    lines: z.array(z.string()).min(1),
+    study_note: z.string().optional(),
+    weeks: z.array(z.object({ week: z.number(), topic: z.string(), note: z.string(), slides: z.number() })).optional(),
+  }),
+});
+
+export const collections = { projects, profile, skills, extras, cases, blog, technicalExperience };
