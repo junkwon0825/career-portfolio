@@ -1,0 +1,17 @@
+---
+/** Reference A 섹션: 좌측 대문자 라벨 / 우측 본문 2열. 구분선·밴드 없이 여백만으로 나눈다. */
+interface Props {
+  label: string;
+  id: string;
+}
+const { label, id } = Astro.props;
+---
+
+<section id={id} aria-labelledby={`${id}-h`} class="container-page scroll-mt-16 py-16 sm:py-24 lg:py-28">
+  <div class="grid gap-8 lg:grid-cols-[24rem_minmax(0,38rem)] lg:gap-0">
+    <h2 id={`${id}-h`} class="font-display text-[13px] font-medium tracking-[0.14em] text-fg uppercase">{label}</h2>
+    <div class="min-w-0">
+      <slot />
+    </div>
+  </div>
+</section>

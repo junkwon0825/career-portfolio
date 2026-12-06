@@ -24,7 +24,7 @@ const MUST = {
   '/projects/lka-control/index.html': ['+10.67', '13.64', '+5.53', '4.64', '졸업프로젝트', 'Raspberry Pi 5'],
   '/projects/smart-factory-npu/index.html': ['CURRENT', 'IN PROGRESS', 'FINAL TARGET', '채택 모델 0개', 'RSW', '12'],
   '/resume/index.html': ['Furiosa RNGD NPU Inference / Serving Path', 'Furiosa NPU Serving Study (학습 기록)', 'Technical Paper Study', 'Computer Vision', 'Models', 'Evaluation', 'Edge AI / Inference', 'Programming / Frameworks', 'Development', '2027.02 졸업예정', 'Computer Vision / Perception AI Engineer', 'Physical AI Smart Factory'],
-  '/index.html': ['Computer Vision / Perception AI Engineer', 'Perception → Edge Inference → Control'],
+  '/index.html': ['Computer Vision / Perception AI Engineer', 'Looking for', 'Smart Factory', 'IN PROGRESS'],
 };
 for (const [page, needles] of Object.entries(MUST)) {
   const t = pages[page] ? strip(pages[page]) : '';
@@ -45,6 +45,17 @@ check(home.includes(`KWON JUN · ${ROLE}`), 'og:image:alt');
   const sk = t.slice(t.indexOf('Core Skills'), t.indexOf('Selected Projects'));
   for (const bad of ['Kalman', 'CUDA Graph', 'Docker Compose', 'SSH', 'Autonomous Driving / Control', 'AI / ML']) check(!sk.includes(bad), `Skills에 "${bad}" 포함`);
   for (const good of ['Object Detection', 'Semantic Segmentation', 'YOLO26n', 'LightGBM', 'Remote Inference', 'Regression Testing']) check(sk.includes(good), `Skills에 "${good}" 없음`);
+}
+
+// 2c. Home v2: 프로젝트 이미지·성능 숫자 금지, 프로필 사진 1장만
+{
+  const raw = pages['/index.html'] ?? '';
+  const imgs = [...raw.matchAll(/<img[^>]*>/g)].map((m) => m[0]);
+  check(imgs.length === 1 && /프로필 사진/.test(imgs[0]), `Home 이미지는 프로필 사진 1장이어야 함 (현재 ${imgs.length}장)`);
+  const body = strip(raw.slice(raw.indexOf('<main')));
+  for (const re of [/\d+(\.\d+)?\s?(ms|m|km\/h|%)/, /0\.\d{3,}/, /nDCG|Recall|IoU|Dice|p95|Top-1/i, /13\.7|2\.1\s?m|0\.8969|0\.9951/])
+    check(!re.test(body), `Home에 성능 숫자 패턴 ${re} 발견`);
+  for (const w of ['열정적', '끊임없이', '융합형', '뛰어난', '꿈꾸는', '신입', '지망생']) check(!body.includes(w), `Home 상투/낮춤 표현 "${w}"`);
 }
 
 // 3. 금지어

@@ -1,164 +1,142 @@
 ---
+/**
+ * Home v2 — Reference A(Minimal B&W Portfolio Landing Page)의 구조를 따른다.
+ * 프로젝트 이미지와 성능 숫자는 쓰지 않는다. 문장은 homepage/HOME_V2_COPY.md 와 같다.
+ */
 import { Image } from 'astro:assets';
 import BaseLayout from '../layouts/BaseLayout.astro';
-import Section from '../components/Section.astro';
-import SignalChain from '../components/home/SignalChain.astro';
-import CareerTimeline from '../components/home/CareerTimeline.astro';
-import ProjectCard from '../components/ProjectCard.astro';
-import { getCollection } from 'astro:content';
-import { getFeaturedProjects, getProfile, projectHref } from '../lib/career';
-import { PROJECT_IMAGES } from '../lib/images';
+import HomeSection from '../components/home/HomeSection.astro';
+import { getProfile } from '../lib/career';
 import { SITE } from '../data/site';
 import { personLd } from '../lib/seo';
+import photo from '../assets/profile-kwon.webp';
 
 const profile = await getProfile();
-const featured = await getFeaturedProjects();
-const hero = PROJECT_IMAGES['carla-brake'];
-const techExp = (await getCollection('technicalExperience')).map((e) => ({ id: e.id, ...e.data })).sort((a, b) => ['rngd', 'npu-study', 'paper'].indexOf(a.id) - ['rngd', 'npu-study', 'paper'].indexOf(b.id));
-// 숫자는 career.public.yaml 의 highlight 에서만 가져온다 (페이지에 직접 쓰지 않음)
-const stats = featured.filter((p) => p.web?.highlight).slice(0, 4);
 
-const skillGroups = (await getCollection('skills')).map((e) => e.data);
-// Final CV 이력서 Core Skills 그대로(resume_data_master.py). Home에는 3그룹만 보여 준다.
-const skills = ['Computer Vision', 'Edge AI / Inference', 'Evaluation']
-  .map((g) => skillGroups.find((x) => x.group === g))
-  .filter((g): g is NonNullable<typeof g> => Boolean(g))
-  .map((g) => ({ group: g.group, items: g.items.map((i) => i.name) }));
-const areas = [
-  { title: 'Automotive Control', body: 'CARLA에서 카메라 인지, TTC 판단, 제동·조향 제어를 하나의 폐루프로 만들고 인지 지연이 제동 여유에 주는 영향을 봅니다.', slug: 'carla-npu-autonomous-driving' },
-  { title: 'Computer Vision · AI Systems', body: '차선 분할과 객체 탐지를 만들고, 회의록 검색에서는 임베딩·벡터 검색·군집화·로컬 LLM을 하나의 시스템으로 연결했습니다.', slug: 'council-minutes-ai' },
-  { title: 'Edge AI · NPU', body: '탐지·차선 모델을 Furiosa RNGD NPU로 옮기며 미지원 연산을 rewrite하고 GPU와 같은 프레임으로 정확도와 지연을 비교했습니다.', slug: 'carla-npu-autonomous-driving' },
+const now = [
+  '국민대학교 자동차IT융합전공에서 2027년 2월 졸업을 앞두고 있습니다.',
+  '2026년 8월부터 12월까지 Furiosa AI Agent School(640시간)에서 AI Agent, RAG, Furiosa RNGD NPU의 컴파일과 추론을 배우고 있습니다.',
+  '팀 프로젝트 Physical AI Smart Factory(5인, 진행 중)에서 제조 품질관리용 ML(RSW) 모델링을 맡고 있습니다. Unity와 Agent 통합은 팀이 진행 중이어서, 완료된 범위와 진행 중인 범위를 나눠 기록합니다.',
+  '개인 프로젝트에서는 CARLA 시뮬레이션의 카메라 인지 모델을 Furiosa RNGD NPU에 올려, 추론 결과가 제어에 늦게 도착할 때 제동 여유가 어떻게 달라지는지 측정했습니다.',
 ];
-const areaLinks = await Promise.all(areas.map((a) => projectHref(a.slug)));
+
+const path = [
+  { name: 'Automotive · Control', text: '자동차IT융합전공에서 차량 제어를 배우고, 3인 팀 졸업프로젝트로 차선 유지 제어(LKA)를 구현했습니다.' },
+  { name: 'Computer Vision', text: '자동차 인공지능 수업에서 PyTorch U-Net으로 차선 분할을 만들어 Kaggle에 제출했습니다.' },
+  { name: 'Perception', text: 'CARLA 시뮬레이션에서 YOLO26n 객체 탐지와 차선 분할을 거리·TTC 판단과 차량 제어에 연결했습니다.' },
+  { name: 'Edge AI · NPU', text: '이 모델들을 Furiosa RNGD에 포팅하고 GPU와 같은 입력으로 결과와 지연을 비교했습니다.' },
+  { name: 'Physical AI', text: 'Smart Factory 팀 프로젝트에서 제조 품질관리용 ML(RSW) 모델링을 맡으며 실제 시스템에 가까운 문제로 범위를 넓히는 중입니다.' },
+];
+
+const projects = [
+  { slug: 'carla-npu-autonomous-driving', title: 'CARLA + Furiosa NPU', kind: '개인 · 설계 · 구현 · 실험', text: '카메라 인지부터 제동 제어까지의 폐루프에서 NPU 추론 결과가 제때 쓰이는지 측정' },
+  { slug: 'council-minutes-ai', title: 'Council Issue Radar', kind: '5인 팀 · Project Lead', text: '외부 전송이 제한된 지방의회 회의록을 로컬 임베딩과 로컬 LLM으로 분석' },
+  { slug: 'port-vessel-matching', title: 'Port Vessel Matching', kind: '3인 팀', text: '표기가 다르고 값이 빠진 입출항 기록을 선박 카탈로그의 선박 하나에 연결' },
+  { slug: 'lane-segmentation', title: 'Lane Segmentation', kind: '개인 · 자동차 인공지능 수업 · Kaggle', text: '주행 영상에서 차선을 분할하는 U-Net과 실패 사례 분석' },
+  { slug: 'lka-control', title: 'LKA Control', kind: '3인 팀 졸업프로젝트 · 구현 주도', text: 'Lateral Offset과 Yaw Error를 함께 줄이는 차선 유지 제어(MATLAB/Simulink)' },
+  { slug: 'smart-factory-npu', title: 'Physical AI Smart Factory', kind: '5인 팀 · RSW ML 모델링', text: '평가 완료·진행 중·최종 목표를 구분해 기록하는 팀 프로젝트', progress: true },
+];
 ---
 
 <BaseLayout jsonLd={personLd(Astro.site!, profile)}>
-  <!-- Hero (Reference A: 좌측 이름·부제·텍스트 CTA, 우측 비주얼, 좌측 세로 링크) -->
-  <section class="relative">
-    <nav aria-label="바로가기" class="absolute top-1/2 left-5 hidden -translate-y-1/2 xl:block">
-      <ul class="flex rotate-180 flex-col gap-7 font-display text-xs tracking-[0.1em] text-faint [writing-mode:vertical-rl]">
+  <!-- Hero -->
+  <div class="relative">
+    <nav aria-label="바로가기" class="absolute top-1/2 left-6 hidden -translate-y-1/2 xl:block">
+      <ul class="flex rotate-180 flex-col gap-7 text-[12px] text-faint [writing-mode:vertical-rl]">
         <li><a href={SITE.github} rel="me noopener" class="hover:text-fg">GitHub</a></li>
         <li><a href="/resume/" class="hover:text-fg">Resume</a></li>
         <li><a href="/blog/" class="hover:text-fg">Blog</a></li>
       </ul>
     </nav>
-    <div class="container-page grid gap-8 pt-10 pb-12 sm:gap-12 sm:pt-14 sm:pb-14 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:items-end lg:pt-24 lg:pb-20">
+  <section class="container-page pt-10 pb-24 sm:pt-16 sm:pb-36 lg:pt-24 lg:pb-48">
+    <div class="grid gap-10 lg:grid-cols-[minmax(0,34rem)_auto] lg:justify-between lg:gap-16">
       <div>
-        <p class="label-col text-faint">{profile.name_ko} · Portfolio 2026</p>
-        <h1 class="mt-5 font-display text-[clamp(2.6rem,11vw,7.5rem)] leading-[0.95] font-bold tracking-tight text-fg sm:mt-6 sm:leading-[0.92]">
-          KWON<br class="hidden sm:block" /> JUN
-        </h1>
-        <p class="mt-5 text-lg text-muted sm:mt-8 sm:text-2xl">Computer Vision / Perception AI Engineer</p>
-        <p class="mt-3 font-mono text-sm text-accent sm:text-base">Perception → Edge Inference → Control</p>
-        <ul class="mt-6 flex flex-wrap gap-x-7 gap-y-2 sm:mt-9">
-          <li><a href="/projects/" class="link-arrow">Projects <span aria-hidden="true">→</span></a></li>
-          <li><a href="/resume/" class="link-arrow">Resume <span aria-hidden="true">→</span></a></li>
-          <li><a href={SITE.github} class="link-arrow" rel="me noopener">GitHub <span aria-hidden="true">→</span></a></li>
+        <h1 class="font-display text-[44px] leading-[1.05] font-bold tracking-tight text-fg sm:text-[56px]">KWON JUN</h1>
+        <p class="mt-4 text-[17px] text-faint sm:text-[19px]">권준 · Computer Vision / Perception AI Engineer</p>
+        <p class="mt-8 max-w-md text-[15px] leading-8 text-faint">
+          자동차 제어에서 시작해 Computer Vision, Perception, Edge AI로 일의 범위를 넓혀 왔습니다. 모델을 만드는 데서 끝내지 않고, 실제 시스템 안에서 어떻게 쓰이는지 측정하고 검증합니다.
+        </p>
+        <ul class="mt-10 flex flex-wrap gap-x-12 gap-y-4 text-[17px] text-fg">
+          <li>
+            <a href="/projects/" class="inline-flex items-center gap-3 hover:text-accent">
+              Projects
+              <svg aria-hidden="true" width="30" height="12" viewBox="0 0 30 12" fill="none" stroke="currentColor" stroke-width="1.3"><path d="M0 6h28M23 1l5 5-5 5" /></svg>
+            </a>
+          </li>
+          <li>
+            <a href="/resume/" class="inline-flex items-center gap-3 hover:text-accent">
+              Resume
+              <svg aria-hidden="true" width="30" height="12" viewBox="0 0 30 12" fill="none" stroke="currentColor" stroke-width="1.3"><path d="M0 6h28M23 1l5 5-5 5" /></svg>
+            </a>
+          </li>
         </ul>
       </div>
-      <figure>
-        <div class="border border-line bg-surface">
-          <Image src={hero.src} alt={hero.alt} widths={[560, 900]} sizes="(min-width: 1024px) 520px, 100vw" loading="eager" fetchpriority="high" class="aspect-video w-full object-cover" />
-        </div>
-        <figcaption class="mt-3 font-mono text-[11px] text-faint">CARLA · V3 AEB brake — 시뮬레이션 화면 (Furiosa RNGD 경로)</figcaption>
-      </figure>
+      <div class="lg:justify-self-end">
+        <Image src={photo} alt="권준 프로필 사진" width={160} height={160} loading="eager" class="h-28 w-28 rounded-full border border-line object-cover sm:h-40 sm:w-40" />
+      </div>
     </div>
-  </section>
-
-  <!-- 숫자 줄 (Reference C: 큰 숫자 4개 + 구분선). 값은 yaml highlight -->
-  <div class="band-dark">
-  <section class="container-page py-4" aria-label="대표 결과">
-    <ul class="grid grid-cols-1 border-y border-line sm:grid-cols-2 lg:grid-cols-4">
-      {
-        stats.map((p) => (
-          <li class="border-b border-line p-5 last:border-b-0 sm:odd:border-r lg:border-r lg:border-b-0 lg:last:border-r-0 lg:first:pl-0">
-            <p class:list={['font-display leading-tight font-bold text-fg [overflow-wrap:normal]', p.web!.highlight!.value.length > 9 ? 'text-[clamp(1.2rem,2.3vw,1.85rem)]' : 'text-[clamp(1.4rem,3.2vw,2.1rem)]']}>{p.web!.highlight!.value}</p>
-            <p class="mt-2 text-xs leading-relaxed text-muted">{p.web!.highlight!.label}</p>
-            <p class="mt-1 font-mono text-[11px] text-faint">{p.web!.highlight!.scope}</p>
-          </li>
-        ))
-      }
-    </ul>
   </section>
   </div>
 
-  <!-- Works (Reference A 2열 라벨 + Reference B 행 목록 + Reference C 이미지 행) -->
-  <Section label="Selected Works" id="featured">
-    <ul>
-      {featured.map((p, i) => <li><ProjectCard project={p} index={i + 1} compact showImage={i < 4} /></li>)}
-    </ul>
-    <div class="border-t border-line pt-8">
-      <a href="/projects/" class="link-arrow">전체 프로젝트 <span aria-hidden="true">→</span></a>
+  <HomeSection label="Now" id="now">
+    <div class="space-y-8 text-[15px] leading-8 text-faint">
+      {now.map((t) => <p>{t}</p>)}
     </div>
-  </Section>
+  </HomeSection>
 
-  <!-- Skills (Reference A: 도구명 + 화살표 하위 목록) -->
-  <Section label="Skills" id="skills" band>
-    <div class="grid gap-10 sm:grid-cols-3">
+  <HomeSection label="Path" id="path">
+    <ol class="space-y-9">
       {
-        skills.map((g) => (
-          <div>
-            <h3 class="font-display text-lg font-medium text-fg underline decoration-line underline-offset-[6px]">{g.group}</h3>
-            <ul class="mt-4 space-y-2 text-sm text-muted">
-              {g.items.map((it) => (
-                <li class="flex gap-2">
-                  <span aria-hidden="true" class="text-faint">↳</span>
-                  {it}
-                </li>
-              ))}
-            </ul>
-          </div>
-        ))
-      }
-    </div>
-  </Section>
-
-  <Section label="Signal Path" id="signal">
-    <SignalChain />
-  </Section>
-
-  <Section label="Focus" id="focus" band>
-    <ul class="divide-y divide-line border-y border-line">
-      {
-        areas.map((a, i) => (
+        path.map((p) => (
           <li>
-            <a href={areaLinks[i]} class="group grid gap-2 py-6 sm:grid-cols-[14rem_minmax(0,1fr)] sm:gap-8">
-              <h3 class="text-lg font-bold text-fg group-hover:text-accent">{a.title}</h3>
-              <p class="text-sm leading-relaxed text-muted">{a.body}</p>
-            </a>
+            <p class="text-[17px] text-fg underline decoration-line underline-offset-[6px]">{p.name}</p>
+            <p class="mt-3 flex gap-3 text-[15px] leading-8 text-faint">
+              <span aria-hidden="true" class="shrink-0 text-faint/70">↳</span>
+              <span>{p.text}</span>
+            </p>
           </li>
         ))
       }
-    </ul>
-  </Section>
+    </ol>
+  </HomeSection>
 
-  <Section label="Technical Experience" id="technical">
-    <ul class="divide-y divide-line border-y border-line">
+  <HomeSection label="Looking for" id="looking">
+    <div class="space-y-8 text-[15px] leading-8 text-faint">
+      <p>Computer Vision / Perception AI 엔지니어로 일하고 싶습니다. 자율주행, Physical AI, Edge AI 분야에서 모델을 만들고 실제 시스템에 연결해, 측정하고 검증하는 일을 하고 싶습니다.</p>
+      <p>점수가 높은 모델보다, 그 결과가 시스템 안에서 어떻게 쓰이는지 끝까지 확인하는 팀에서 일하고 싶습니다.</p>
+    </div>
+  </HomeSection>
+
+  <HomeSection label="Works" id="works">
+    <ol class="space-y-14">
       {
-        techExp.map((t) => (
-          <li class="grid gap-3 py-6 sm:grid-cols-[14rem_minmax(0,1fr)] sm:gap-8">
+        projects.map((p, i) => (
+          <li class="grid grid-cols-[3.5rem_minmax(0,1fr)] gap-x-5 sm:grid-cols-[5.5rem_minmax(0,1fr)]">
+            <span aria-hidden="true" class="font-display text-[34px] leading-none font-light text-faint sm:text-[44px]">{String(i + 1).padStart(2, '0')}</span>
             <div>
-              <h3 class="text-lg font-bold text-fg">{t.title}</h3>
-              <p class="mt-1 text-xs text-faint">{t.scope}</p>
+              <h3 class="text-[18px] font-bold text-fg">
+                <a href={`/projects/${p.slug}/`} class="hover:text-accent">{p.title}</a>
+                {p.progress && <span class="ml-2 whitespace-nowrap align-middle text-[11px] font-medium tracking-wider text-accent">IN PROGRESS</span>}
+              </h3>
+              <p class="mt-1 text-[13px] text-faint">{p.kind}</p>
+              <p class="mt-3 text-[15px] leading-7 text-faint">{p.text}</p>
+              <p class="mt-3">
+                <a href={`/projects/${p.slug}/`} class="inline-flex items-center gap-2 text-[14px] text-fg underline decoration-line underline-offset-[6px] hover:decoration-fg">프로젝트 보기 <span aria-hidden="true">→</span></a>
+              </p>
             </div>
-            <ul class="space-y-2 text-sm leading-relaxed text-muted">
-              {t.lines.map((l) => <li>{l}</li>)}
-            </ul>
           </li>
         ))
       }
-    </ul>
-    <p class="mt-4 text-xs"><a href="/resume/#r-tech" class="link-arrow">자세히 <span aria-hidden="true">→</span></a></p>
-  </Section>
+    </ol>
+    <p class="mt-14"><a href="/projects/" class="text-[15px] text-fg underline decoration-line underline-offset-[6px] hover:decoration-fg">전체 프로젝트</a></p>
+  </HomeSection>
 
-  <Section label="Path" id="timeline" band>
-    <p class="mb-8 max-w-xl text-sm leading-relaxed text-muted">제어에서 시작해 Edge NPU로. 연도는 프로젝트를 수행한 시점입니다.</p>
-    <CareerTimeline />
-  </Section>
-
-  <!-- Contact (Reference A: 큰 이메일) -->
-  <Section label="Contact" id="contact" dark>
-    <a href={`mailto:${SITE.email}`} class="font-display text-[clamp(1.5rem,4.5vw,3rem)] leading-tight break-all text-muted hover:text-fg">{SITE.email}</a>
-    <p class="mt-3 text-xs text-faint">채용, 프로젝트, 기술 이야기 모두 이메일로 연락 주세요.</p>
-  </Section>
+  <HomeSection label="Contact" id="contact">
+    <a href={`mailto:${SITE.email}`} class="font-display text-[clamp(1.25rem,3.4vw,2.4rem)] leading-tight [overflow-wrap:anywhere] text-faint hover:text-fg">{SITE.email}</a>
+    <p class="mt-4 text-[13px] text-faint">*채용, 프로젝트, 기술 이야기 모두 이메일로 연락 주세요.</p>
+    <p class="mt-8 flex gap-x-8 text-[15px] text-fg">
+      <a href={SITE.github} rel="me noopener" class="underline decoration-line underline-offset-[6px] hover:decoration-fg">GitHub</a>
+      <a href="/resume/" class="underline decoration-line underline-offset-[6px] hover:decoration-fg">Resume</a>
+    </p>
+  </HomeSection>
 </BaseLayout>
