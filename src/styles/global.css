@@ -270,3 +270,17 @@
     animation: none !important;
   }
 }
+
+/* C 계열 어두운 강조 구간: 라이트/다크 테마와 무관하게 포트폴리오 표지와 같은 숯색 + 시안 포인트 */
+.band-dark {
+  --bg: #2b2c2e;
+  --surface: #232426;
+  --surface-2: #232426;
+  --border: #4a4c50;
+  --text: #f2f2f2;
+  --muted: #a6abb1;
+  --faint: #a6abb1;
+  --accent: #5ed0e0;
+  background: #2b2c2e;
+  color: #f2f2f2;
+}

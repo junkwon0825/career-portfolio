@@ -6,7 +6,7 @@ import { getProjects, known, type Project } from '../../lib/career';
 
 const all = await getProjects();
 const byGroup = (g: NonNullable<Project['web']>['group']) =>
-  all.filter((p) => p.web?.group === g).sort((a, b) => (a.web?.featured ?? 99) - (b.web?.featured ?? 99));
+  all.filter((p) => p.web?.group === g && p.tier !== 'supporting').sort((a, b) => (a.web?.featured ?? 99) - (b.web?.featured ?? 99));
 
 const flagship = byGroup('flagship').filter((p) => p.slug !== 'ai-agent-dev-environment');
 const sections = [
@@ -58,7 +58,7 @@ const jump = [
 
   {
     sections.map((sec) => (
-      <Section label={sec.kicker} id={sec.id}>
+      <Section label={sec.kicker} id={sec.id} band={sec.id !== 'vision'}>
         <ul>
           {sec.items.map((p) => <li><ProjectCard project={p} index={next()} headingLevel="h3" /></li>)}
         </ul>
@@ -67,7 +67,7 @@ const jump = [
     ))
   }
 
-  <Section label="Ongoing" id="ongoing">
+  <Section label="Ongoing" id="ongoing" band>
     <p class="mb-2 text-sm text-muted">결과가 나오기 전이라 수치 없이 목표와 현재 단계만 적었습니다.</p>
     <ul>
       {ongoing.map((p) => <li><ProjectCard project={p} index={next()} headingLevel="h3" showImage={false} /></li>)}

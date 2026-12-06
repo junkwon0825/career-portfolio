@@ -5,6 +5,7 @@ import Section from '../components/Section.astro';
 import SignalChain from '../components/home/SignalChain.astro';
 import CareerTimeline from '../components/home/CareerTimeline.astro';
 import ProjectCard from '../components/ProjectCard.astro';
+import { getCollection } from 'astro:content';
 import { getFeaturedProjects, getProfile, projectHref } from '../lib/career';
 import { PROJECT_IMAGES } from '../lib/images';
 import { SITE } from '../data/site';
@@ -13,6 +14,7 @@ import { personLd } from '../lib/seo';
 const profile = await getProfile();
 const featured = await getFeaturedProjects();
 const hero = PROJECT_IMAGES['carla-brake'];
+const techExp = (await getCollection('technicalExperience')).map((e) => ({ id: e.id, ...e.data })).sort((a, b) => ['rngd', 'paper'].indexOf(a.id) - ['rngd', 'paper'].indexOf(b.id));
 // 숫자는 career.public.yaml 의 highlight 에서만 가져온다 (페이지에 직접 쓰지 않음)
 const stats = featured.filter((p) => p.web?.highlight).slice(0, 4);
 
@@ -63,7 +65,8 @@ const areaLinks = await Promise.all(areas.map((a) => projectHref(a.slug)));
   </section>
 
   <!-- 숫자 줄 (Reference C: 큰 숫자 4개 + 구분선). 값은 yaml highlight -->
-  <section class="container-page" aria-label="대표 결과">
+  <div class="band-dark">
+  <section class="container-page py-4" aria-label="대표 결과">
     <ul class="grid grid-cols-1 border-y border-line sm:grid-cols-2 lg:grid-cols-4">
       {
         stats.map((p) => (
@@ -76,6 +79,7 @@ const areaLinks = await Promise.all(areas.map((a) => projectHref(a.slug)));
       }
     </ul>
   </section>
+  </div>
 
   <!-- Works (Reference A 2열 라벨 + Reference B 행 목록 + Reference C 이미지 행) -->
   <Section label="Selected Works" id="featured">
@@ -88,7 +92,7 @@ const areaLinks = await Promise.all(areas.map((a) => projectHref(a.slug)));
   </Section>
 
   <!-- Skills (Reference A: 도구명 + 화살표 하위 목록) -->
-  <Section label="Skills" id="skills">
+  <Section label="Skills" id="skills" band>
     <div class="grid gap-10 sm:grid-cols-3">
       {
         skills.map((g) => (
@@ -112,7 +116,7 @@ const areaLinks = await Promise.all(areas.map((a) => projectHref(a.slug)));
     <SignalChain />
   </Section>
 
-  <Section label="Focus" id="focus">
+  <Section label="Focus" id="focus" band>
     <ul class="divide-y divide-line border-y border-line">
       {
         areas.map((a, i) => (
@@ -127,13 +131,32 @@ const areaLinks = await Promise.all(areas.map((a) => projectHref(a.slug)));
     </ul>
   </Section>
 
-  <Section label="Path" id="timeline">
+  <Section label="Technical Experience" id="technical">
+    <ul class="divide-y divide-line border-y border-line">
+      {
+        techExp.map((t) => (
+          <li class="grid gap-3 py-6 sm:grid-cols-[14rem_minmax(0,1fr)] sm:gap-8">
+            <div>
+              <h3 class="text-lg font-bold text-fg">{t.title}</h3>
+              <p class="mt-1 text-xs text-faint">{t.scope}</p>
+            </div>
+            <ul class="space-y-2 text-sm leading-relaxed text-muted">
+              {t.lines.map((l) => <li>{l}</li>)}
+            </ul>
+          </li>
+        ))
+      }
+    </ul>
+    <p class="mt-4 text-xs"><a href="/resume/#r-tech" class="link-arrow">자세히 <span aria-hidden="true">→</span></a></p>
+  </Section>
+
+  <Section label="Path" id="timeline" band>
     <p class="mb-8 max-w-xl text-sm leading-relaxed text-muted">제어에서 시작해 Edge NPU로. 연도는 프로젝트를 수행한 시점입니다.</p>
     <CareerTimeline />
   </Section>
 
   <!-- Contact (Reference A: 큰 이메일) -->
-  <Section label="Contact" id="contact">
+  <Section label="Contact" id="contact" dark>
     <a href={`mailto:${SITE.email}`} class="font-display text-[clamp(1.5rem,4.5vw,3rem)] leading-tight break-all text-muted hover:text-fg">{SITE.email}</a>
     <p class="mt-3 text-xs text-faint">채용, 프로젝트, 기술 이야기 모두 이메일로 연락 주세요.</p>
   </Section>
