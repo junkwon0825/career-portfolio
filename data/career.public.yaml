@@ -173,7 +173,7 @@ projects:
       - 팀장으로 프로젝트 방향 설정, 역할 분담, 팀 결과 통합
       - Embedding–Vector Search–Clustering 영역 기술 의사결정 및 구현
       - 한국어 Embedding 후보 비교·선정 (Arctic vs KURE)
-      - 90만 개 이상 청크 대규모 임베딩
+      - 대규모 청크 임베딩
       - FAISS 의미 검색 구축, ChromaDB·pgvector 비교
       - 검색 기반 유사 발언 탐색, Union-Find 군집화, threshold sweep으로 과병합 분석
       - 로컬 LLM 후보 비교, LLM이 근거만 설명하도록 역할 제한

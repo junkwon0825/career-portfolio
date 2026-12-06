@@ -51,7 +51,7 @@ check(home.includes(`KWON JUN · ${ROLE}`), 'og:image:alt');
 const FORBIDDEN = [
   'Production NPU Serving', 'Production Deployment', 'Large-scale Serving', 'Real-world Serving Infrastructure', 'High-availability Serving',
   'Research Experience', 'Unity 6', 'URP', 'TOEIC', '토익', 'Arduino', 'Hailo', '010-', '학번', '4학년', 'Mobility AI · Physical AI Engineer',
-  '열화상', 'thermal', 'leak', '누수 센서', '1280×720', '0.69043', '0.75864', '901,358', '438,708',
+  '열화상', 'thermal', 'leak', '누수 센서', '1280×720', '0.69043', '0.75864', '901,358', '438,708', '586 ms', '90만', '원인 확정', '진짜 원인', '약 90 ms',
 ];
 for (const w of FORBIDDEN) check(!text.includes(w), `금지어 "${w}" 발견`);
 // 개인 기여 % 표기 (예: "기여도 60%")
