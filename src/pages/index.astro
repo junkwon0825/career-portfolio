@@ -1,126 +1,140 @@
 ---
+import { Image } from 'astro:assets';
 import BaseLayout from '../layouts/BaseLayout.astro';
+import Section from '../components/Section.astro';
 import SignalChain from '../components/home/SignalChain.astro';
 import CareerTimeline from '../components/home/CareerTimeline.astro';
 import ProjectCard from '../components/ProjectCard.astro';
 import { getFeaturedProjects, getProfile, projectHref } from '../lib/career';
+import { PROJECT_IMAGES } from '../lib/images';
 import { SITE } from '../data/site';
 import { personLd } from '../lib/seo';
 
 const profile = await getProfile();
 const featured = await getFeaturedProjects();
+const hero = PROJECT_IMAGES['carla-brake'];
+// 숫자는 career.public.yaml 의 highlight 에서만 가져온다 (페이지에 직접 쓰지 않음)
+const stats = featured.filter((p) => p.web?.highlight).slice(0, 4);
 
+const skills = [
+  { group: 'Computer Vision', items: ['Object Detection (YOLO26n)', 'Semantic Segmentation (U-Net)', 'Lane Detection'] },
+  { group: 'Edge AI / Inference', items: ['Furiosa RNGD 포팅', 'BF16 / W8 평가', 'Latency · Data Age 분석'] },
+  { group: 'Control', items: ['TTC 기반 AEB', 'Bicycle Model · Dual PID', 'Stateflow gain scheduling'] },
+];
 const areas = [
-  {
-    title: 'Autonomous Driving',
-    body: 'CARLA에서 카메라 인지, TTC 판단, 제동·조향 제어를 하나의 폐루프로 만들고, 인지 지연이 제동 여유를 얼마나 줄이는지 봅니다.',
-    slug: 'carla-npu-autonomous-driving',
-  },
-  {
-    title: 'AI Agent',
-    body: '회의록에서 근거를 찾는 로컬 LLM 검색 시스템과, Coding Agent의 구현과 리뷰를 나눠 두는 개발 workflow를 만들었습니다.',
-    slug: 'council-minutes-ai',
-  },
-  {
-    title: 'Edge AI',
-    body: '탐지·차선 모델을 Furiosa RNGD NPU로 옮기며 미지원 연산을 rewrite하고, GPU와 같은 프레임으로 정확도와 지연을 비교했습니다.',
-    slug: 'carla-npu-autonomous-driving',
-  },
+  { title: 'Automotive Control', body: 'CARLA에서 카메라 인지, TTC 판단, 제동·조향 제어를 하나의 폐루프로 만들고 인지 지연이 제동 여유에 주는 영향을 봅니다.', slug: 'carla-npu-autonomous-driving' },
+  { title: 'Computer Vision · AI Systems', body: '차선 분할과 객체 탐지를 만들고, 회의록 검색에서는 임베딩·벡터 검색·군집화·로컬 LLM을 하나의 시스템으로 연결했습니다.', slug: 'council-minutes-ai' },
+  { title: 'Edge AI · NPU', body: '탐지·차선 모델을 Furiosa RNGD NPU로 옮기며 미지원 연산을 rewrite하고 GPU와 같은 프레임으로 정확도와 지연을 비교했습니다.', slug: 'carla-npu-autonomous-driving' },
 ];
 const areaLinks = await Promise.all(areas.map((a) => projectHref(a.slug)));
 ---
 
 <BaseLayout jsonLd={personLd(Astro.site!, profile)}>
-  <!-- Hero -->
-  <section class="border-b border-line">
-    <div class="container-page grid gap-10 py-16 md:py-24 lg:grid-cols-[1.15fr_1fr] lg:items-center">
+  <!-- Hero (Reference A: 좌측 이름·부제·텍스트 CTA, 우측 비주얼, 좌측 세로 링크) -->
+  <section class="relative">
+    <nav aria-label="바로가기" class="absolute top-1/2 left-5 hidden -translate-y-1/2 xl:block">
+      <ul class="flex rotate-180 flex-col gap-7 font-display text-xs tracking-[0.1em] text-faint [writing-mode:vertical-rl]">
+        <li><a href={SITE.github} rel="me noopener" class="hover:text-fg">GitHub</a></li>
+        <li><a href="/resume/" class="hover:text-fg">Resume</a></li>
+        <li><a href="/blog/" class="hover:text-fg">Blog</a></li>
+      </ul>
+    </nav>
+    <div class="container-page grid gap-8 pt-10 pb-12 sm:gap-12 sm:pt-14 sm:pb-14 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:items-end lg:pt-24 lg:pb-20">
       <div>
-        <p class="kicker">Portfolio · {profile.name_ko}</p>
-        <h1 class="mt-4 text-5xl font-extrabold tracking-tight text-fg sm:text-6xl">{profile.name_en}</h1>
-        <p class="mt-3 text-xl font-semibold text-accent sm:text-2xl">{profile.identity}</p>
-        <div class="mt-6 max-w-xl space-y-1 text-base leading-relaxed text-muted sm:text-lg">
-          <p>자동차 제어에서 AI를 시작했습니다.</p>
-          <p>
-            지금은 카메라 인지에서 판단과 차량 제어까지 이어지는 시스템을 시뮬레이션과 NPU 위에서 만들고, 지연과
-            실패를 측정합니다.
-          </p>
-        </div>
-        <ol class="mt-6 flex flex-wrap items-center gap-y-1 font-mono text-sm text-fg" aria-label="Perception, Reasoning, Control, Physical System 순서의 시스템 흐름">
-          {
-            ['Perception', 'Reasoning', 'Control', 'Physical System'].map((s, i) => (
-              <li class="whitespace-nowrap">
-                {i > 0 && <span aria-hidden="true" class="px-2 text-faint">→</span>}
-                {s}
-              </li>
-            ))
-          }
-        </ol>
-        <div class="mt-8 flex flex-wrap gap-3">
-          <a href="/projects/" class="btn-primary">프로젝트 보기</a>
-          <a href="/resume/" class="btn-ghost">이력서</a>
-          <a href={SITE.github} class="btn-ghost" rel="me noopener">GitHub</a>
-        </div>
+        <p class="label-col text-faint">{profile.name_ko} · Portfolio 2026</p>
+        <h1 class="mt-5 font-display text-[clamp(2.6rem,11vw,7.5rem)] leading-[0.95] font-bold tracking-tight text-fg sm:mt-6 sm:leading-[0.92]">
+          KWON<br class="hidden sm:block" /> JUN
+        </h1>
+        <p class="mt-5 text-lg text-muted sm:mt-8 sm:text-2xl">Computer Vision / Perception AI Engineer</p>
+        <p class="mt-3 font-mono text-sm text-accent sm:text-base">Perception → Edge Inference → Control</p>
+        <ul class="mt-6 flex flex-wrap gap-x-7 gap-y-2 sm:mt-9">
+          <li><a href="/projects/" class="link-arrow">Projects <span aria-hidden="true">→</span></a></li>
+          <li><a href="/resume/" class="link-arrow">Resume <span aria-hidden="true">→</span></a></li>
+          <li><a href={SITE.github} class="link-arrow" rel="me noopener">GitHub <span aria-hidden="true">→</span></a></li>
+        </ul>
       </div>
-      <SignalChain />
+      <figure>
+        <div class="border border-line bg-surface">
+          <Image src={hero.src} alt={hero.alt} widths={[560, 900]} sizes="(min-width: 1024px) 520px, 100vw" loading="eager" fetchpriority="high" class="aspect-video w-full object-cover" />
+        </div>
+        <figcaption class="mt-3 font-mono text-[11px] text-faint">CARLA · V3 AEB brake — 시뮬레이션 화면 (Furiosa RNGD 경로)</figcaption>
+      </figure>
     </div>
   </section>
 
-  <!-- What I Work On -->
-  <section class="container-page py-16" aria-labelledby="work-heading">
-    <p class="kicker">What I Work On</p>
-    <h2 id="work-heading" class="mt-2 text-2xl font-bold text-fg sm:text-3xl">다루는 문제</h2>
-    <div class="mt-8 grid gap-4 md:grid-cols-3">
+  <!-- 숫자 줄 (Reference C: 큰 숫자 4개 + 구분선). 값은 yaml highlight -->
+  <section class="container-page" aria-label="대표 결과">
+    <ul class="grid grid-cols-1 border-y border-line sm:grid-cols-2 lg:grid-cols-4">
       {
-        areas.map((a, i) => (
-          <a href={areaLinks[i]} class="group rounded-lg border border-line bg-surface p-6 hover:border-accent">
-            <h3 class="text-lg font-bold text-fg group-hover:text-accent">{a.title}</h3>
-            <p class="mt-3 text-sm leading-relaxed text-muted">{a.body}</p>
-          </a>
-        ))
-      }
-    </div>
-  </section>
-
-  <!-- Featured Projects -->
-  <section class="container-page py-16" aria-labelledby="featured-heading">
-    <div class="flex flex-wrap items-end justify-between gap-4">
-      <div>
-        <p class="kicker">Featured Projects</p>
-        <h2 id="featured-heading" class="mt-2 text-2xl font-bold text-fg sm:text-3xl">대표 프로젝트</h2>
-      </div>
-      <a href="/projects/" class="text-sm font-semibold text-accent hover:underline">전체 프로젝트 →</a>
-    </div>
-    <ul class="mt-8 grid gap-5 md:grid-cols-2">
-      {
-        featured.map((p, i) => (
-          <li class:list={[i === 0 && 'md:col-span-2']}>
-            <ProjectCard project={p} variant={i === 0 ? 'wide' : 'default'} showImage={i === 0} compact />
+        stats.map((p) => (
+          <li class="border-b border-line p-5 last:border-b-0 sm:odd:border-r lg:border-r lg:border-b-0 lg:last:border-r-0 lg:first:pl-0">
+            <p class:list={['font-display leading-tight font-bold text-fg [overflow-wrap:normal]', p.web!.highlight!.value.length > 9 ? 'text-[clamp(1.2rem,2.3vw,1.85rem)]' : 'text-[clamp(1.4rem,3.2vw,2.1rem)]']}>{p.web!.highlight!.value}</p>
+            <p class="mt-2 text-xs leading-relaxed text-muted">{p.web!.highlight!.label}</p>
+            <p class="mt-1 font-mono text-[11px] text-faint">{p.web!.highlight!.scope}</p>
           </li>
         ))
       }
     </ul>
   </section>
 
-  <!-- Career Timeline -->
-  <section class="container-page py-16" aria-labelledby="timeline-heading">
-    <p class="kicker">Career Story</p>
-    <h2 id="timeline-heading" class="mt-2 text-2xl font-bold text-fg sm:text-3xl">제어에서 시작해 시스템으로</h2>
-    <p class="mt-3 max-w-2xl text-sm leading-relaxed text-muted">
-      연도는 프로젝트를 수행한 시점입니다. 채워진 점은 상세 기록이 있는 프로젝트입니다.
-    </p>
-    <div class="mt-8">
-      <CareerTimeline />
+  <!-- Works (Reference A 2열 라벨 + Reference B 행 목록 + Reference C 이미지 행) -->
+  <Section label="Selected Works" id="featured">
+    <ul>
+      {featured.map((p, i) => <li><ProjectCard project={p} index={i + 1} compact showImage={i < 4} /></li>)}
+    </ul>
+    <div class="border-t border-line pt-8">
+      <a href="/projects/" class="link-arrow">전체 프로젝트 <span aria-hidden="true">→</span></a>
     </div>
-  </section>
+  </Section>
 
-  <!-- Contact strip -->
-  <section class="container-page pt-8">
-    <div class="flex flex-col gap-4 rounded-lg border border-line bg-surface p-6 sm:flex-row sm:items-center sm:justify-between">
-      <div>
-        <h2 class="text-lg font-bold text-fg">연락처</h2>
-        <p class="mt-1 text-sm text-muted">채용, 프로젝트, 기술 이야기 모두 이메일로 연락 주세요.</p>
-      </div>
-      <a href={`mailto:${SITE.email}`} class="btn-ghost">{SITE.email}</a>
+  <!-- Skills (Reference A: 도구명 + 화살표 하위 목록) -->
+  <Section label="Skills" id="skills">
+    <div class="grid gap-10 sm:grid-cols-3">
+      {
+        skills.map((g) => (
+          <div>
+            <h3 class="font-display text-lg font-medium text-fg underline decoration-line underline-offset-[6px]">{g.group}</h3>
+            <ul class="mt-4 space-y-2 text-sm text-muted">
+              {g.items.map((it) => (
+                <li class="flex gap-2">
+                  <span aria-hidden="true" class="text-faint">↳</span>
+                  {it}
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))
+      }
     </div>
-  </section>
+  </Section>
+
+  <Section label="Signal Path" id="signal">
+    <SignalChain />
+  </Section>
+
+  <Section label="Focus" id="focus">
+    <ul class="divide-y divide-line border-y border-line">
+      {
+        areas.map((a, i) => (
+          <li>
+            <a href={areaLinks[i]} class="group grid gap-2 py-6 sm:grid-cols-[14rem_minmax(0,1fr)] sm:gap-8">
+              <h3 class="text-lg font-bold text-fg group-hover:text-accent">{a.title}</h3>
+              <p class="text-sm leading-relaxed text-muted">{a.body}</p>
+            </a>
+          </li>
+        ))
+      }
+    </ul>
+  </Section>
+
+  <Section label="Path" id="timeline">
+    <p class="mb-8 max-w-xl text-sm leading-relaxed text-muted">제어에서 시작해 Edge NPU로. 연도는 프로젝트를 수행한 시점입니다.</p>
+    <CareerTimeline />
+  </Section>
+
+  <!-- Contact (Reference A: 큰 이메일) -->
+  <Section label="Contact" id="contact">
+    <a href={`mailto:${SITE.email}`} class="font-display text-[clamp(1.5rem,4.5vw,3rem)] leading-tight break-all text-muted hover:text-fg">{SITE.email}</a>
+    <p class="mt-3 text-xs text-faint">채용, 프로젝트, 기술 이야기 모두 이메일로 연락 주세요.</p>
+  </Section>
 </BaseLayout>

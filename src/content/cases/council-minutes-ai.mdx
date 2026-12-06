@@ -10,6 +10,9 @@ import Flow from '../../components/case/Flow.astro';
 import ProjectMetrics from '../../components/case/ProjectMetrics.astro';
 import ProjectRole from '../../components/case/ProjectRole.astro';
 import Figure from '../../components/case/Figure.astro';
+import Track from '../../components/case/Track.astro';
+import StatRow from '../../components/case/StatRow.astro';
+import BarPair from '../../components/case/BarPair.astro';
 import finalDemo from '../../assets/projects/council-final-demo-map.jpg';
 
 ## 01. 개요
@@ -17,6 +20,16 @@ import finalDemo from '../../assets/projects/council-final-demo-map.jpg';
 2026 DATA·AI 분석 경진대회(주관 KISTI, 정책지정 문제 국회도서관)에 5인 팀으로 참가해 만든 시스템입니다. 광역 지방의회 회의록에서 주요 정책 이슈를 탐색하고, 제공 데이터 범위 안에서 그 이슈가 언제 처음 등장했고 다른 의회로 어떻게 이어졌으며 앞으로 계속 논의될지를 원문 근거와 함께 보여줍니다.
 
 > 이 프로젝트에서 가장 중요하게 본 것은 생성 모델이 아니라 검색이었습니다. LLM이 무엇을 말하든, 근거로 가져온 회의록이 맞아야 답이 맞기 때문입니다.
+
+<StatRow
+  title="At a glance"
+  items={[
+    { value: '≈2.05M', label: 'Cleaned rows', note: '정제 후 canonical rows 2,057,214', hot: true },
+    { value: '0.8969', label: 'Embedding Candidate Selection', note: 'Arctic 계열 nDCG@10 (후보 선정 단계 지표, 최종 시스템 성능 아님)' },
+    { value: '6종', label: '로컬 LLM 후보 비교', note: 'SKT A.X 4.0 Light 7B 선정' },
+    { value: '5인 팀', label: 'Project Lead', note: '직접 구현 범위는 03에서 구분' },
+  ]}
+/>
 
 ## 02. 문제
 
@@ -35,16 +48,32 @@ import finalDemo from '../../assets/projects/council-final-demo-map.jpg';
 
 ## 03. 내 역할
 
-<ProjectRole slug="council-minutes-ai" />
+<ProjectRole slug="council-minutes-ai" leadCount={1} />
 
 팀 최종 시스템의 PostgreSQL + pgvector, BM25 + RRF, BGE Cross-Encoder, 예측 모델은 팀 범위로 구분합니다. 개발 당시 팀 저장소 일부가 통합 커밋으로 관리되어 커밋 author만으로는 개인 범위를 나누기 어려웠고, 그래서 과거 커밋을 고치지 않고 [CONTRIBUTIONS.md](https://github.com/junkwon0825/council-minutes-ai/blob/main/CONTRIBUTIONS.md)에 담당 범위와 관련 코드 위치를 따로 정리했습니다.
 
 ## 04. 파이프라인
 
+<Track
+  title="Pipeline · 파란 점은 제가 직접 맡은 단계"
+  steps={[
+    { label: 'Raw Minutes', sub: '광역의회 회의록 (JSON / HTML)' },
+    { label: 'Cleaning / Chunking', sub: '정제 · 메타데이터 표준화 · 부모–자식 청킹' },
+    { label: 'Embedding Evaluation', sub: 'Arctic vs KURE 후보 비교로 선정', hot: true },
+    { label: 'Vector Search', sub: 'FAISS · ChromaDB · pgvector 비교 → pgvector Dense + BM25 → RRF', hot: true },
+    { label: 'Local LLM', sub: '6종 비교 → SKT A.X 4.0 Light 7B', hot: true },
+    { label: 'Analysis', sub: 'Union-Find 이슈 군집 · 타임라인 · 근거 설명', hot: true },
+  ]}
+/>
+
+<details class="not-prose my-6 border-y border-line py-3">
+  <summary class="cursor-pointer text-sm font-semibold text-fg">팀 최종 파이프라인 상세 (11단계)</summary>
+  <div class="mt-4">
+
 <Flow
   title="팀 최종 파이프라인"
   layout="grid"
-  legend="파란 칸은 제가 직접 맡은 단계입니다 (임베딩 선정·실행, 의미 검색과 Vector DB 비교, 이슈 군집화, 로컬 LLM 비교)."
+  legend="강조된 칸은 제가 직접 맡은 단계입니다 (임베딩 선정·실행, 의미 검색과 Vector DB 비교, 이슈 군집화, 로컬 LLM 비교)."
   steps={[
     { label: 'Raw JSON / HTML', sub: '광역의회 회의록' },
     { label: 'Preprocessing', sub: 'HTML 정제 · 메타데이터 표준화' },
@@ -60,6 +89,9 @@ import finalDemo from '../../assets/projects/council-final-demo-map.jpg';
   ]}
 />
 
+  </div>
+</details>
+
 LLM은 맨 끝에 있습니다. 검색·군집·예측 결과와 원문 근거를 받아 설명만 하고, 분석 결과를 바꾸지 않도록 역할을 제한했습니다.
 
 ## 05. 엔지니어링 결정
@@ -67,6 +99,16 @@ LLM은 맨 끝에 있습니다. 검색·군집·예측 결과와 원문 근거�
 결정마다 같은 질의·후보·라벨로 비교하고, 질의별 차이는 bootstrap 95% 신뢰구간으로 확인했습니다.
 
 ### Embedding Model Selection Experiment
+
+<BarPair
+  metric="Embedding Candidate Selection Metric · nDCG@10"
+  scope="임베딩 후보를 고르기 위한 비교 실험 결과이며 최종 검색 시스템 전체의 성능이 아닙니다."
+  items={[
+    { label: 'Arctic 계열 (선정)', value: 0.8969, display: '0.8969', hot: true },
+    { label: 'KURE', value: 0.8657, display: '0.8657' },
+  ]}
+  footnote="차이의 95% 신뢰구간이 0을 살짝 포함해 처리율과 함께 판단했습니다. 아래 표에 Precision@10, DirectP@10, MRR, 처리율을 함께 적었습니다."
+/>
 
 | 모델 | nDCG@10 | Precision@10 | DirectP@10 | MRR | 처리율 (rows/s) |
 |---|---|---|---|---|---|

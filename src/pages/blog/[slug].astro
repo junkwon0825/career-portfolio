@@ -44,9 +44,9 @@ const seriesPosts = d.series ? (await getPosts()).filter((p) => p.data.series ==
   jsonLd={blogPostingLd(Astro.site!, post, profile)}
 >
   <article>
-    <header class="border-b border-line">
-      <div class="container-page max-w-4xl py-12 sm:py-14">
-        <nav aria-label="경로" class="text-xs text-faint">
+    <header>
+      <div class="container-page max-w-4xl pt-12 pb-8 sm:pt-20">
+        <nav aria-label="경로" class="label-col text-faint">
           <a href="/blog/" class="hover:text-accent">기술 블로그</a>
           <span aria-hidden="true"> / </span>
           <a href={categoryHref(d.category)} class="hover:text-accent">{categoryLabel(d.category)}</a>
@@ -56,17 +56,17 @@ const seriesPosts = d.series ? (await getPosts()).filter((p) => p.data.series ==
             <p class="mt-4 inline-block rounded border border-warn/60 px-2 py-0.5 font-mono text-xs text-warn">DRAFT · production에 노출되지 않음</p>
           )
         }
-        <h1 class="mt-4 text-[1.75rem] leading-tight font-extrabold text-fg sm:text-4xl">{d.title}</h1>
+        <h1 class="mt-6 text-[clamp(1.9rem,5vw,3.25rem)] leading-[1.1] font-bold tracking-tight text-fg">{d.title}</h1>
         <p class="mt-4 text-base leading-relaxed text-muted sm:text-lg">{d.description}</p>
-        <dl class="mt-6 flex flex-wrap gap-x-6 gap-y-2 text-sm">
+        <dl class="mt-8 flex flex-wrap gap-x-8 gap-y-3 border-y border-line py-4 text-sm">
           <div>
-            <dt class="text-xs text-faint">작성일</dt>
+            <dt class="label-col text-faint">작성일</dt>
             <dd class="mt-0.5 text-fg"><time datetime={isoDate(d.publishedAt)}>{formatDate(d.publishedAt)}</time></dd>
           </div>
           {
             d.updatedAt && (
               <div>
-                <dt class="text-xs text-faint">수정일</dt>
+                <dt class="label-col text-faint">수정일</dt>
                 <dd class="mt-0.5 text-fg">
                   <time datetime={isoDate(d.updatedAt)}>{formatDate(d.updatedAt)}</time>
                 </dd>
@@ -76,13 +76,13 @@ const seriesPosts = d.series ? (await getPosts()).filter((p) => p.data.series ==
           {
             d.projectPeriod && (
               <div>
-                <dt class="text-xs text-faint">다룬 프로젝트 기간</dt>
+                <dt class="label-col text-faint">다룬 프로젝트 기간</dt>
                 <dd class="mt-0.5 text-fg">{d.projectPeriod}</dd>
               </div>
             )
           }
           <div>
-            <dt class="text-xs text-faint">읽는 시간</dt>
+            <dt class="label-col text-faint">읽는 시간</dt>
             <dd class="mt-0.5 text-fg">약 {readingMinutes(post.body)}분</dd>
           </div>
         </dl>
@@ -96,7 +96,7 @@ const seriesPosts = d.series ? (await getPosts()).filter((p) => p.data.series ==
       <div class="min-w-0">
         {
           showToc && (
-            <details class="mt-8 rounded-lg border border-line bg-surface px-4 py-3 text-sm lg:hidden print:hidden">
+            <details class="mt-8 border-y border-line py-3 text-sm lg:hidden print:hidden">
               <summary class="cursor-pointer font-semibold text-fg">목차</summary>
               <ol class="mt-3 space-y-1.5">
                 {toc.map((h) => (
@@ -112,8 +112,8 @@ const seriesPosts = d.series ? (await getPosts()).filter((p) => p.data.series ==
         }
         {
           series && (
-            <aside class="mt-8 rounded-lg border border-line px-4 py-3 text-sm" aria-label="연재">
-              <p class="text-xs text-faint">연재 · {series.title}</p>
+            <aside class="mt-8 border-y border-line py-3 text-sm" aria-label="연재">
+              <p class="label-col text-faint">Series · {series.title}</p>
               <ol class="mt-2 list-decimal space-y-1 pl-5">
                 {seriesPosts.map((p) => (
                   <li>
@@ -136,14 +136,12 @@ const seriesPosts = d.series ? (await getPosts()).filter((p) => p.data.series ==
 
         {
           projects.length > 0 && (
-            <section class="mt-10 border-t border-line pt-10 print:hidden" aria-labelledby="rp-h">
-              <h2 id="rp-h" class="text-xl font-bold text-fg">
-                관련 프로젝트
-              </h2>
-              <ul class="mt-6 grid gap-5 md:grid-cols-2">
-                {projects.map((p) => (
+            <section class="mt-12 pt-2 print:hidden" aria-labelledby="rp-h">
+              <h2 id="rp-h" class="label-col text-fg">Related Projects</h2>
+              <ul class="mt-4">
+                {projects.map((p, i) => (
                   <li>
-                    <ProjectCard project={p} showImage={false} />
+                    <ProjectCard project={p} index={i + 1} compact showImage={false} />
                   </li>
                 ))}
               </ul>
@@ -152,11 +150,9 @@ const seriesPosts = d.series ? (await getPosts()).filter((p) => p.data.series ==
         }
         {
           related.length > 0 && (
-            <section class="mt-12 border-t border-line pt-10 pb-4 print:hidden" aria-labelledby="rpost-h">
-              <h2 id="rpost-h" class="text-xl font-bold text-fg">
-                관련 글
-              </h2>
-              <ul class="mt-6 grid gap-5 md:grid-cols-2">
+            <section class="mt-12 pb-4 print:hidden" aria-labelledby="rpost-h">
+              <h2 id="rpost-h" class="label-col text-fg">Related Posts</h2>
+              <ul class="mt-4 grid gap-x-8 md:grid-cols-2">
                 {related.map((p) => (
                   <li>
                     <PostCard post={p} />

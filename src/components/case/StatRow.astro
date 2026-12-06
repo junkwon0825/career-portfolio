@@ -1,0 +1,30 @@
+---
+/** 큰 숫자 줄: 박스 없이 가는 구분선으로만 나눈다. 값은 호출하는 MDX가 데이터와 함께 넘긴다. */
+interface Item {
+  value: string;
+  label: string;
+  note?: string;
+  hot?: boolean;
+}
+interface Props {
+  items: Item[];
+  title?: string;
+}
+const { items, title } = Astro.props;
+const cols = ({ 2: 'sm:grid-cols-2', 3: 'sm:grid-cols-3', 4: 'sm:grid-cols-2 lg:grid-cols-4' } as Record<number, string>)[items.length] ?? 'sm:grid-cols-2';
+---
+
+<figure class="not-prose my-10">
+  {title && <figcaption class="label-col mb-4 text-faint">{title}</figcaption>}
+  <ul class:list={['grid grid-cols-1 border-y border-fg', cols]}>
+    {
+      items.map((it) => (
+        <li class="border-b border-line p-5 last:border-b-0 sm:border-r sm:border-b-0 sm:last:border-r-0 sm:first:pl-0 lg:nth-[n+1]:border-b-0">
+          <p class:list={['font-display leading-none font-bold tracking-tight [overflow-wrap:normal]', it.value.length > 9 ? 'text-[clamp(1.25rem,2.3vw,1.85rem)]' : 'text-[clamp(1.6rem,3.4vw,2.6rem)]', it.hot ? 'text-accent' : 'text-fg']}>{it.value}</p>
+          <p class="mt-3 text-sm font-semibold text-fg">{it.label}</p>
+          {it.note && <p class="mt-1 text-xs leading-relaxed text-muted">{it.note}</p>}
+        </li>
+      ))
+    }
+  </ul>
+</figure>

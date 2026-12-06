@@ -17,7 +17,7 @@ const { versions } = Astro.props;
 <ol class="not-prose my-6 space-y-4">
   {
     versions.map((v, i) => (
-      <li class="relative rounded-lg border border-line bg-surface p-5 sm:p-6">
+      <li class="relative rounded-sm border border-line bg-surface p-5 sm:p-6">
         <div class="flex flex-wrap items-baseline gap-x-3 gap-y-1">
           <span class="rounded bg-accent-soft px-2 py-0.5 font-mono text-xs font-bold text-accent">{v.tag}</span>
           <h3 class="text-lg font-bold text-fg">{v.title}</h3>

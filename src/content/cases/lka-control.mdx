@@ -8,6 +8,8 @@ related: [mini-car, carla-npu-autonomous-driving]
 
 import Flow from '../../components/case/Flow.astro';
 import Figure from '../../components/case/Figure.astro';
+import Track from '../../components/case/Track.astro';
+import StatRow from '../../components/case/StatRow.astro';
 import ProjectMetrics from '../../components/case/ProjectMetrics.astro';
 import ProjectRole from '../../components/case/ProjectRole.astro';
 import totalFlow from '../../assets/projects/lka-total-flow.png';
@@ -28,6 +30,34 @@ export const RECON = 'https://github.com/junkwon0825/Autonomous-Driving/tree/mai
 - **원본 학부 프로젝트** — MATLAB/Simulink와 Stateflow로 만든 3인 팀 프로젝트입니다. 이 페이지의 대표 수치(+10.67 / −13.64 cm 등)는 모두 원본 발표 결과입니다.
 - **2026 재구성·재검증** — 같은 차량 파라미터로 MATLAB 코드만으로 다시 구현하고 7개 시나리오를 자동 검사한 작업입니다. Simulink와 Stateflow는 포함하지 않으며, 원본 결과를 재현한 것이 아닙니다.
 
+<Track
+  title="Control chain · 원본 Simulink"
+  steps={[
+    { label: 'Bicycle Model', sub: '수업 제공 차량 모델 위에 구성' },
+    { label: 'Lateral / Yaw Error', sub: '횡방향 위치 오차 · 진행 방향 오차' },
+    { label: 'Dual PID', sub: 'Lateral PID + Yaw PID', hot: true },
+    { label: 'Stateflow', sub: '속도 구간별 gain scheduling', hot: true },
+    { label: 'Steering', sub: '합산 · Saturation → 조향각' },
+  ]}
+/>
+
+<Figure
+  src={controller}
+  alt="원본 LKAS Controller 내부. State Flow Chart가 위치 X, Y를 받아 Lateral PID와 Yaw Angle PID의 Kp, Ki, Kd와 목표 속도를 공급하고, 두 PID 출력을 더한 뒤 Saturate 블록을 거쳐 Steering Angle을 출력한다"
+  caption="원본 · LKAS Controller: Stateflow → 두 PID의 gain, 두 출력 합산 후 Saturation"
+  source="05_LKAS_Project"
+  sourceHref={ORIG}
+/>
+
+<StatRow
+  title="원본 팀 시뮬레이션 결과 · 약 250초 전체 주행의 최대 / 최소"
+  items={[
+    { value: '+10.67 / −13.64 cm', label: 'Lateral Offset', note: '팀 결과, 학부 원본 Simulink' },
+    { value: '+5.53 / −4.64°', label: 'Yaw Error', note: '팀 결과, 학부 원본 Simulink' },
+    { value: '3인 팀', label: 'Implementation Lead', note: '실차 주행이 아닌 시뮬레이션' },
+  ]}
+/>
+
 ## 02. 문제
 
 카메라로 얻은 좌·우 차선 경계에서 차선 중심을 계산하고, 차량이 그 중심을 따라가도록 조향각을 만들어야 했습니다. 오차는 두 가지입니다.
@@ -45,6 +75,10 @@ export const RECON = 'https://github.com/junkwon0825/Autonomous-Driving/tree/mai
 
 ## 04. 구조
 
+<details class="not-prose my-6 border-y border-line py-3">
+  <summary class="cursor-pointer text-sm font-semibold text-fg">원본 Simulink 제어 루프 상세 (제어 주기 0.1 s)</summary>
+  <div class="mt-4">
+
 <Flow
   title="원본 Simulink 제어 루프"
   caption="제어 주기 0.1 s"
@@ -57,6 +91,8 @@ export const RECON = 'https://github.com/junkwon0825/Autonomous-Driving/tree/mai
     { label: 'Bicycle Model', sub: '수업 제공 차량 모델' },
   ]}
 />
+  </div>
+</details>
 
 <Figure
   src={totalFlow}
@@ -66,13 +102,6 @@ export const RECON = 'https://github.com/junkwon0825/Autonomous-Driving/tree/mai
   sourceHref={ORIG}
 />
 
-<Figure
-  src={controller}
-  alt="원본 LKAS Controller 내부. State Flow Chart가 위치 X, Y를 받아 Lateral PID와 Yaw Angle PID의 Kp, Ki, Kd와 목표 속도를 공급하고, 두 PID 출력을 더한 뒤 Saturate 블록을 거쳐 Steering Angle을 출력한다"
-  caption="원본 · LKAS Controller: Stateflow → 두 PID의 gain, 두 출력 합산 후 Saturation"
-  source="05_LKAS_Project"
-  sourceHref={ORIG}
-/>
 
 ## 05. 엔지니어링 결정
 

@@ -1,14 +1,14 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import ProjectCard from '../../components/ProjectCard.astro';
+import Section from '../../components/Section.astro';
 import { getProjects, known, type Project } from '../../lib/career';
 
 const all = await getProjects();
 const byGroup = (g: NonNullable<Project['web']>['group']) =>
   all.filter((p) => p.web?.group === g).sort((a, b) => (a.web?.featured ?? 99) - (b.web?.featured ?? 99));
 
-const flagship = byGroup('flagship');
-const [lead, ...restFlagship] = flagship;
+const flagship = byGroup('flagship').filter((p) => p.slug !== 'ai-agent-dev-environment');
 const sections = [
   { id: 'automotive', kicker: 'Automotive / Control', title: '차량 제어와 실물 시스템', items: byGroup('automotive') },
   { id: 'vision', kicker: 'Computer Vision', title: '인지 모델', items: byGroup('vision') },
@@ -18,6 +18,8 @@ const ongoing = byGroup('ongoing');
 // 공개 근거(GitHub)가 있는 Supporting 항목만 노출
 const supporting = all.filter((p) => p.tier === 'supporting' && known(p.github));
 
+let n = 0;
+const next = () => ++n;
 const jump = [
   { href: '#flagship', label: 'Flagship' },
   ...sections.map((s) => ({ href: `#${s.id}`, label: s.kicker })),
@@ -26,22 +28,20 @@ const jump = [
 ];
 ---
 
-<BaseLayout title="프로젝트" description="자율주행, Computer Vision, AI Agent, Edge AI 프로젝트와 Engineering Case Study. 개인·팀 구분, 역할, 측정 조건을 붙인 결과를 정리했습니다.">
-  <section class="container-page pt-14 pb-6">
-    <p class="kicker">Projects</p>
-    <h1 class="mt-3 text-3xl font-bold text-fg sm:text-4xl">프로젝트</h1>
-    <p class="mt-4 max-w-2xl text-base leading-relaxed text-muted">
+<BaseLayout title="프로젝트" description="자율주행, Computer Vision, AI Systems, Edge/NPU 프로젝트와 Engineering Case Study. 개인·팀 구분, 역할, 측정 조건을 붙인 결과를 정리했습니다.">
+  <section class="container-page pt-14 pb-6 lg:pt-24">
+    <p class="label-col text-faint">Projects</p>
+    <h1 class="mt-5 font-display text-[clamp(2.6rem,8vw,5.5rem)] leading-[0.98] font-bold tracking-tight text-fg">Selected Works</h1>
+    <p class="mt-6 max-w-2xl text-base leading-relaxed text-muted">
       개인 프로젝트와 팀 프로젝트를 구분하고, 팀 프로젝트는 제 역할을 따로 적었습니다. 수치 아래에는 어떤 조건에서
       측정한 값인지 표시했습니다.
     </p>
-    <nav aria-label="프로젝트 분류 바로가기" class="mt-6">
-      <ul class="flex flex-wrap gap-2">
+    <nav aria-label="프로젝트 분류 바로가기" class="mt-8">
+      <ul class="flex flex-wrap gap-x-6 gap-y-2">
         {
           jump.map((j) => (
             <li>
-              <a href={j.href} class="inline-block rounded-full border border-line px-3 py-1 text-xs text-muted hover:border-accent hover:text-accent">
-                {j.label}
-              </a>
+              <a href={j.href} class="link-arrow text-sm">{j.label}</a>
             </li>
           ))
         }
@@ -49,97 +49,49 @@ const jump = [
     </nav>
   </section>
 
-  <section id="flagship" class="container-page scroll-mt-20 py-8" aria-labelledby="flagship-heading">
-    <p class="kicker">Flagship</p>
-    <h2 id="flagship-heading" class="mt-2 text-2xl font-bold text-fg">대표 프로젝트</h2>
-    <ul class="mt-6 grid gap-5 md:grid-cols-2">
-      {
-        lead && (
-          <li class="md:col-span-2">
-            <ProjectCard project={lead} variant="wide" />
-          </li>
-        )
-      }
-      {
-        restFlagship.map((p) => (
-          <li>
-            <ProjectCard project={p} />
-          </li>
-        ))
-      }
+  <Section label="Flagship" id="flagship">
+    <ul>
+      {flagship.map((p, i) => <li><ProjectCard project={p} index={next()} headingLevel="h3" showImage={i < 4} /></li>)}
     </ul>
-  </section>
+    <div class="border-t border-line"></div>
+  </Section>
 
-  <section id="automotive" class="container-page scroll-mt-20 py-8" aria-labelledby="automotive-heading">
-    <p class="kicker">{sections[0].kicker}</p>
-    <h2 id="automotive-heading" class="mt-2 text-2xl font-bold text-fg">{sections[0].title}</h2>
-    <ul class="mt-6 grid gap-5 md:grid-cols-2">
-      {
-        sections[0].items.map((p) => (
-          <li>
-            <ProjectCard project={p} />
-          </li>
-        ))
-      }
+  {
+    sections.map((sec) => (
+      <Section label={sec.kicker} id={sec.id}>
+        <ul>
+          {sec.items.map((p) => <li><ProjectCard project={p} index={next()} headingLevel="h3" /></li>)}
+        </ul>
+        <div class="border-t border-line"></div>
+      </Section>
+    ))
+  }
+
+  <Section label="Ongoing" id="ongoing">
+    <p class="mb-2 text-sm text-muted">결과가 나오기 전이라 수치 없이 목표와 현재 단계만 적었습니다.</p>
+    <ul>
+      {ongoing.map((p) => <li><ProjectCard project={p} index={next()} headingLevel="h3" showImage={false} /></li>)}
     </ul>
-  </section>
-
-  <div class="container-page grid gap-x-5 md:grid-cols-2">
-    {
-      sections.slice(1).map((s) => (
-        <section id={s.id} class="scroll-mt-20 py-8" aria-labelledby={`${s.id}-heading`}>
-          <p class="kicker">{s.kicker}</p>
-          <h2 id={`${s.id}-heading`} class="mt-2 text-2xl font-bold text-fg">
-            {s.title}
-          </h2>
-          <ul class="mt-6 grid gap-5">
-            {s.items.map((p) => (
-              <li>
-                <ProjectCard project={p} />
-              </li>
-            ))}
-          </ul>
-        </section>
-      ))
-    }
-  </div>
-
-  <section id="ongoing" class="container-page scroll-mt-20 py-8" aria-labelledby="ongoing-heading">
-    <p class="kicker">Ongoing</p>
-    <h2 id="ongoing-heading" class="mt-2 text-2xl font-bold text-fg">진행 중</h2>
-    <p class="mt-2 text-sm text-muted">결과가 나오기 전이라 수치 없이 목표와 현재 단계만 적었습니다.</p>
-    <ul class="mt-6 grid gap-5 md:grid-cols-2">
-      {
-        ongoing.map((p) => (
-          <li>
-            <ProjectCard project={p} showImage={false} />
-          </li>
-        ))
-      }
-    </ul>
-  </section>
+    <div class="border-t border-line"></div>
+  </Section>
 
   {
     supporting.length > 0 && (
-      <section id="supporting" class="container-page scroll-mt-20 py-8" aria-labelledby="supporting-heading">
-        <p class="kicker">Supporting</p>
-        <h2 id="supporting-heading" class="mt-2 text-2xl font-bold text-fg">
-          기반 학습
-        </h2>
-        <ul class="mt-6 divide-y divide-line rounded-lg border border-line bg-surface">
+      <Section label="Supporting" id="supporting">
+        <ul class="divide-y divide-line border-y border-line">
           {supporting.map((p) => (
-            <li class="flex flex-col gap-1 p-5 sm:flex-row sm:items-baseline sm:justify-between sm:gap-6">
+            <li class="flex flex-col gap-1 py-5 sm:flex-row sm:items-baseline sm:justify-between sm:gap-6">
               <div>
                 <h3 class="font-semibold text-fg">{p.title}</h3>
                 {p.summary && <p class="mt-1 text-sm text-muted">{p.summary}</p>}
               </div>
-              <a href={known(p.github)} class="shrink-0 text-sm font-semibold text-accent hover:underline" rel="noopener">
+              <a href={known(p.github)} class="link-arrow shrink-0 text-sm" rel="noopener">
                 GitHub 문서<span class="sr-only">: {p.title}</span>
               </a>
             </li>
           ))}
         </ul>
-      </section>
+      </Section>
     )
   }
 </BaseLayout>

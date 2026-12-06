@@ -29,10 +29,10 @@ const ways = [
     slug: 'lane-segmentation',
   },
   {
-    title: 'AI가 만든 결과는 근거로 통과시킵니다',
+    title: '코드와 리뷰는 근거로 판정합니다',
     body: 'Coding Agent의 구현과 리뷰를 분리하고, 리뷰 지적도 문서·로그·테스트와 대조해 수용 여부를 정합니다.',
-    example: 'AI Agent 개발 환경 — Reviewer 지적 5건 중 1건 수용·회귀 테스트, 4건 기각',
-    slug: 'ai-agent-dev-environment',
+    example: 'CARLA + NPU — Reviewer 지적 5건 중 1건 수용·회귀 테스트, 4건은 주행 로그와 코드 근거로 기각',
+    slug: 'carla-npu-autonomous-driving',
   },
 ];
 const hrefs = await Promise.all(ways.map((w) => projectHref(w.slug)));
@@ -41,7 +41,7 @@ const edu = profile.education;
 
 <BaseLayout
   title="소개"
-  description={`${profile.name_ko} · ${profile.identity}. 일하는 방식, 학력과 교육, 연락처.`}
+  description={`${profile.name_ko} · ${SITE.identity}. 일하는 방식, 학력과 교육, 연락처.`}
   jsonLd={personLd(Astro.site!, profile)}
 >
   <div class="container-page max-w-4xl py-12 sm:py-16">
@@ -62,7 +62,7 @@ const edu = profile.education;
       <ol class="mt-6 grid gap-4 sm:grid-cols-2">
         {
           ways.map((w, i) => (
-            <li class="flex flex-col rounded-lg border border-line bg-surface p-5">
+            <li class="flex flex-col rounded-sm border border-line bg-surface p-5">
               <h3 class="font-bold text-fg">{w.title}</h3>
               <p class="mt-2 flex-1 text-sm leading-relaxed text-muted">{w.body}</p>
               <p class="mt-4 border-t border-line pt-3 text-xs leading-relaxed text-muted">
@@ -100,7 +100,7 @@ const edu = profile.education;
       <p class="mt-4 text-sm"><a href="/resume/" class="text-accent underline">이력서 전체 보기</a></p>
     </section>
 
-    <section id="contact" class="mt-14 scroll-mt-20 rounded-lg border border-line bg-surface p-6" aria-labelledby="contact-h">
+    <section id="contact" class="mt-14 scroll-mt-20 rounded-sm border border-line bg-surface p-6" aria-labelledby="contact-h">
       <h2 id="contact-h" class="text-xl font-bold text-fg sm:text-2xl">연락처</h2>
       <p class="mt-2 text-sm text-muted">채용, 프로젝트, 기술 이야기 모두 이메일로 연락 주세요.</p>
       <dl class="mt-5 grid gap-3 text-sm sm:grid-cols-[6rem_minmax(0,1fr)]">

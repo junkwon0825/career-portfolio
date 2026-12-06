@@ -1,4 +1,6 @@
 @import "tailwindcss";
+/* Reference A(Minimal B&W): Space Grotesk 디스플레이 서체. 한글은 Pretendard로 fallback */
+@import "@fontsource-variable/space-grotesk/wght.css";
 
 /* Pretendard Variable — 사이트에서 쓰는 글자만 남긴 단일 subset (scripts/subset-font.mjs, npm run fonts) */
 @font-face {
@@ -9,18 +11,33 @@
   src: url("/fonts/pretendard-subset.woff2") format("woff2-variations"), url("/fonts/pretendard-subset.woff2") format("woff2");
 }
 
-/* 다크 모드는 html[data-theme] 로 제어 (기본: 다크) */
+/* 첫 방문은 라이트, 저장된 선택이 있을 때만 다크 모드를 복원한다. */
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 
 :root,
+[data-theme="light"] {
+  --bg: #ffffff;
+  --surface: #fafafa;
+  --surface-2: #f1f1f1;
+  --border: #e0e0e0;
+  --text: #0a0a0a;
+  --muted: #4a4a4a;
+  --faint: #6b6b6b;
+  --accent: #0b6274;
+  --accent-soft: rgb(11 98 116 / 0.08);
+  --warn: #96520d;
+  --ok: #1d7554;
+  color-scheme: light;
+}
+
 [data-theme="dark"] {
-  --bg: #0b0e12;
-  --surface: #11161c;
-  --surface-2: #161c23;
-  --border: #232b34;
-  --text: #e6edf3;
-  --muted: #94a0ad;
-  --faint: #848f9c;
+  --bg: #0a0a0a;
+  --surface: #111111;
+  --surface-2: #181818;
+  --border: #272727;
+  --text: #ededed;
+  --muted: #a3a3a3;
+  --faint: #8a8a8a;
   --accent: #2cc4d9;
   --accent-soft: rgb(44 196 217 / 0.12);
   --warn: #f0a04b;
@@ -28,22 +45,10 @@
   color-scheme: dark;
 }
 
-[data-theme="light"] {
-  --bg: #f6f8fa;
-  --surface: #ffffff;
-  --surface-2: #eef2f5;
-  --border: #d5dde4;
-  --text: #121820;
-  --muted: #4f5b67;
-  --faint: #58636f;
-  --accent: #0b6f80;
-  --accent-soft: rgb(11 111 128 / 0.1);
-  --warn: #a85a07;
-  --ok: #1d7a55;
-  color-scheme: light;
-}
-
 @theme inline {
+  --radius-md: 0.2rem;
+  --radius-lg: 0.25rem;
+  --radius-xl: 0.3rem;
   --color-bg: var(--bg);
   --color-surface: var(--surface);
   --color-surface-2: var(--surface-2);
@@ -55,6 +60,7 @@
   --color-accent-soft: var(--accent-soft);
   --color-warn: var(--warn);
   --color-ok: var(--ok);
+  --font-display: "Space Grotesk Variable", "Pretendard Variable", Pretendard, system-ui, sans-serif;
   --font-sans: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, "Malgun Gothic", "Apple SD Gothic Neo", system-ui, sans-serif;
   --font-mono: ui-monospace, "SFMono-Regular", "Cascadia Code", Consolas, "Liberation Mono", monospace;
 }
@@ -68,6 +74,11 @@
     text-rendering: optimizeLegibility;
     word-break: keep-all;
     overflow-wrap: anywhere;
+  }
+  h1,
+  h2,
+  h3 {
+    letter-spacing: -0.01em;
   }
   ::selection {
     background: var(--accent-soft);
@@ -85,20 +96,29 @@
 @utility container-page {
   @apply mx-auto w-full max-w-6xl px-5 sm:px-8;
 }
+@utility label-col {
+  @apply font-display text-[12px] font-medium tracking-[0.12em] text-fg uppercase;
+}
+@utility link-arrow {
+  @apply inline-flex items-center gap-2 text-base font-medium text-fg underline decoration-line decoration-1 underline-offset-[6px] transition-colors hover:decoration-fg;
+}
+@utility circle-btn {
+  @apply inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-fg text-fg transition-colors group-hover:bg-fg group-hover:text-bg;
+}
 @utility kicker {
-  @apply font-mono text-xs font-semibold tracking-[0.18em] text-accent uppercase;
+  @apply font-mono text-[11px] font-medium tracking-[0.14em] text-faint uppercase;
 }
 @utility btn-base {
-  @apply inline-flex items-center gap-2 rounded-md border px-4 py-2.5 text-sm font-semibold transition-colors;
+  @apply inline-flex items-center gap-2 rounded-sm border px-4 py-2.5 text-sm font-semibold transition-colors;
 }
 @utility btn-primary {
-  @apply btn-base border-accent bg-accent text-bg hover:opacity-90;
+  @apply btn-base border-fg bg-fg text-bg hover:opacity-85;
 }
 @utility btn-ghost {
-  @apply btn-base border-line text-fg hover:border-accent hover:text-accent;
+  @apply btn-base border-line text-fg hover:border-fg;
 }
 @utility tag {
-  @apply inline-flex items-center rounded border border-line px-2 py-0.5 font-mono text-[11px] text-muted;
+  @apply inline-flex items-center rounded-sm border border-line px-2 py-0.5 font-mono text-[11px] text-muted;
 }
 
 /* Shiki 이중 테마: 테마 전환에 JS 불필요 */
@@ -118,10 +138,10 @@
 
 /* Web Resume */
 @utility resume-section {
-  @apply grid gap-3 border-b border-line py-8 last:border-b-0 lg:grid-cols-[11rem_minmax(0,1fr)] lg:gap-8;
+  @apply grid gap-4 border-b border-line py-10 last:border-b-0 lg:grid-cols-[11rem_minmax(0,1fr)] lg:gap-12;
 }
 @utility resume-h {
-  @apply pt-0.5 font-mono text-xs font-semibold tracking-[0.16em] text-accent uppercase;
+  @apply pt-1 font-display text-[12px] font-medium tracking-[0.12em] text-fg uppercase;
 }
 
 /* Case Study / 블로그 본문 */
@@ -133,7 +153,7 @@
     @apply my-4;
   }
   .case-prose :where(h2:not(.not-prose *)) {
-    @apply mt-14 mb-5 scroll-mt-20 border-t border-line pt-10 text-2xl font-bold text-fg sm:text-[1.7rem];
+    @apply mt-20 mb-6 scroll-mt-20 border-t border-fg pt-8 text-2xl font-bold tracking-tight text-fg sm:text-3xl;
   }
   .case-prose :where(h3:not(.not-prose *)) {
     @apply mt-10 mb-3 text-lg font-bold text-fg;
@@ -154,7 +174,7 @@
     @apply rounded bg-surface-2 px-1 py-0.5 font-mono text-[0.85em] text-fg;
   }
   .case-prose :where(blockquote:not(.not-prose *)) {
-    @apply my-6 rounded-r border-l-2 border-accent bg-surface px-4 py-3 text-fg;
+    @apply my-6 border-l-2 border-accent py-1 pl-4 text-fg;
   }
   /* 코드 블록: Shiki 이중 테마 (가로 스크롤, 줄바꿈 없음) */
   .case-prose :where(pre:not(.not-prose *)) {

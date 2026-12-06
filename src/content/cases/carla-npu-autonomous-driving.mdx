@@ -14,6 +14,7 @@ import VersionTimeline from '../../components/case/VersionTimeline.astro';
 import FailureItem from '../../components/case/FailureItem.astro';
 import Compare from '../../components/case/Compare.astro';
 import Figure from '../../components/case/Figure.astro';
+import FailureFlow from '../../components/case/FailureFlow.astro';
 import ProjectMetrics from '../../components/case/ProjectMetrics.astro';
 import ProjectRole from '../../components/case/ProjectRole.astro';
 import curveLane from '../../assets/projects/carla-curve-lane.png';
@@ -198,6 +199,17 @@ Mode D에서 네 가지 스케줄링 전략을 비교했습니다. Adaptive prio
 ## 09. 실패 분석
 
 ### NPU는 빨랐지만 차량은 늦게 반응했습니다
+
+<FailureFlow
+  title="원인 추적 과정 (차선 모델 기준)"
+  stages={[
+    { kind: 'hypothesis', title: 'BF16 정밀도 저하?', body: '이탈이 NPU 수치 오차 때문일 수 있다고 먼저 의심' },
+    { kind: 'evidence', title: 'Lane IoU 0.991–0.998', body: '같은 프레임·같은 전처리에서 RNGD BF16 출력이 GPU와 일치' },
+    { kind: 'rejected', title: '가설 기각', body: '모델 출력 차이로는 설명되지 않음' },
+    { kind: 'measure', title: '파이프라인 구간 측정', body: '이탈은 전송 timeout 구간 run에서 발생, 정상 재실행에서는 0건' },
+    { kind: 'cause', title: 'Timeout · Data Age', body: '원격 경로에서 결과가 오래된 상태로 도착. 실제 결함은 차선 fallback 누락과 이중 resize' },
+  ]}
+/>
 
 <Compare
   condition="V3 · 50 km/h 곡선 주행 중 선행 차량 급제동 · 같은 AEB 로직 · 인지 경로만 다름"

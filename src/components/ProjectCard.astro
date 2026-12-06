@@ -12,9 +12,11 @@ interface Props {
   headingLevel?: 'h2' | 'h3';
   /** 홈 등 요약 목록: 기술 태그 생략 (상세는 Case Study에서) */
   compact?: boolean;
+  /** index: 번호가 붙은 한 줄 인덱스 행 (홈·프로젝트 목록) */
+  index?: number;
 }
 
-const { project: p, variant = 'default', showImage = true, headingLevel = 'h3', compact = false } = Astro.props;
+const { project: p, variant = 'default', showImage = true, headingLevel = 'h3', compact = false, index } = Astro.props;
 const Heading = headingLevel;
 const web = p.web!;
 const img = showImage && web.image ? PROJECT_IMAGES[web.image] : undefined;
@@ -27,10 +29,61 @@ const detail = !ongoing && (await getCaseSlugs()).has(p.slug) ? `/projects/${p.s
 const wide = variant === 'wide' && img;
 ---
 
+{
+  index !== undefined ? (
+    <article class="group relative border-t border-line py-8 sm:py-10">
+      <div class:list={['grid items-start gap-5 sm:gap-8', img ? 'sm:grid-cols-[15rem_minmax(0,1fr)_auto] lg:grid-cols-[18rem_minmax(0,1fr)_auto]' : 'sm:grid-cols-[minmax(0,1fr)_auto]']}>
+        {img && (
+          <div class="overflow-hidden border border-line bg-surface sm:order-none">
+            <Image src={img.src} alt={img.alt} widths={[360, 560]} sizes="(min-width: 1024px) 288px, (min-width: 640px) 240px, 100vw" class="aspect-video w-full object-cover" />
+          </div>
+        )}
+        <div class="min-w-0">
+          <p class="font-display text-xs font-medium tracking-[0.1em] text-accent uppercase">
+            {String(index).padStart(2, '0')} · {web.role_label}
+            {ongoing && <span class="ml-2 text-warn">진행 중</span>}
+          </p>
+          <Heading class="mt-2 text-2xl leading-snug font-bold text-fg sm:text-[1.7rem]">
+            {detail ? <a href={detail} class="after:absolute after:inset-0">{p.title}</a> : p.title}
+          </Heading>
+          <p class="mt-2 max-w-xl text-base leading-relaxed text-muted">{web.problem}</p>
+          {web.highlight ? (
+            <p class="mt-4 text-sm text-fg">
+              <span class="font-display text-lg font-bold">{web.highlight.value}</span>
+              <span class="text-muted"> · {web.highlight.label}</span>
+              <span class="block text-xs text-faint">기준 · {web.highlight.scope}</span>
+            </p>
+          ) : web.outcome ? (
+            <p class="mt-4 text-sm text-fg">
+              <span class="font-display text-lg font-bold">{web.outcome.title}</span>
+              <span class="block font-mono text-xs text-muted">{web.outcome.detail}</span>
+            </p>
+          ) : web.ongoing ? (
+            <p class="mt-4 text-sm text-muted">현재 단계 · {web.ongoing.stage}</p>
+          ) : null}
+          {!compact && (
+            <ul class="mt-4 flex flex-wrap gap-1.5" aria-label="기술 태그">
+              {web.tags.map((t) => <li class="tag">{t}</li>)}
+            </ul>
+          )}
+          {gh && (
+            <a href={gh} class="relative z-10 mt-4 inline-block text-sm text-muted underline decoration-line underline-offset-4 hover:text-fg" rel="noopener">
+              GitHub<span class="sr-only">: {p.title} 저장소</span>
+            </a>
+          )}
+        </div>
+        {detail && (
+          <span class="circle-btn hidden sm:inline-flex" aria-hidden="true">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
+          </span>
+        )}
+      </div>
+    </article>
+  ) : (
 <article
   class:list={[
-    'flex h-full overflow-hidden rounded-lg border bg-surface transition-colors',
-    ongoing ? 'border-dashed border-line' : 'border-line hover:border-accent/60',
+    'flex h-full overflow-hidden rounded-sm border bg-bg transition-colors',
+    ongoing ? 'border-dashed border-line' : 'border-line hover:border-fg/50',
     wide ? 'flex-col lg:flex-row' : 'flex-col',
   ]}
 >
@@ -67,8 +120,8 @@ const wide = variant === 'wide' && img;
 
     {
       web.highlight && (
-        <div class="mt-4 rounded-md border border-line bg-bg/50 p-3">
-          <p class="font-mono text-xl font-bold text-accent">{web.highlight.value}</p>
+        <div class="mt-4 border-t border-line pt-3">
+          <p class="font-mono text-xl font-bold text-fg">{web.highlight.value}</p>
           <p class="mt-1 text-xs leading-relaxed text-muted">{web.highlight.label}</p>
           <p class="mt-1.5 text-[11px] font-medium text-faint">기준 · {web.highlight.scope}</p>
         </div>
@@ -76,15 +129,15 @@ const wide = variant === 'wide' && img;
     }
     {
       web.outcome && (
-        <div class="mt-4 rounded-md border border-line bg-bg/50 p-3">
-          <p class="text-base font-bold text-accent">{web.outcome.title}</p>
+        <div class="mt-4 border-t border-line pt-3">
+          <p class="text-base font-bold text-fg">{web.outcome.title}</p>
           <p class="mt-1 font-mono text-[11px] leading-relaxed text-muted">{web.outcome.detail}</p>
         </div>
       )
     }
     {
       web.ongoing && (
-        <dl class="mt-4 grid gap-2 rounded-md border border-line bg-bg/50 p-3 text-xs">
+        <dl class="mt-4 grid gap-2 border-t border-line pt-3 text-xs">
           <div>
             <dt class="font-semibold text-faint">목표</dt>
             <dd class="mt-0.5 text-muted">{web.ongoing.goal}</dd>
@@ -131,3 +184,5 @@ const wide = variant === 'wide' && img;
     }
   </div>
 </article>
+  )
+}

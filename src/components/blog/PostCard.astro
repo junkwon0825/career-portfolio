@@ -14,17 +14,17 @@ const projects = await getProjects();
 const related = d.relatedProjects.map((s) => projects.find((p) => p.slug === s)).filter(Boolean);
 ---
 
-<article class="flex h-full flex-col rounded-lg border border-line bg-surface p-5 transition-colors hover:border-accent/60">
+<article class="group relative flex h-full flex-col border-t border-line py-6">
   <p class="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-faint">
-    <a href={categoryHref(d.category)} class="font-semibold text-accent hover:underline">{categoryLabel(d.category)}</a>
+    <a href={categoryHref(d.category)} class="relative z-10 font-display font-medium tracking-[0.08em] text-accent uppercase hover:underline">{categoryLabel(d.category)}</a>
     <span aria-hidden="true">·</span>
     <time datetime={isoDate(d.publishedAt)}>{formatDate(d.publishedAt)}</time>
     <span aria-hidden="true">·</span>
     <span>{readingMinutes(post.body)}분</span>
-    {d.draft && <span class="rounded border border-warn/60 px-1.5 font-mono text-[10px] text-warn">DRAFT</span>}
+    {d.draft && <span class="rounded-sm border border-warn/60 px-1.5 font-mono text-[10px] text-warn">DRAFT</span>}
   </p>
-  <Heading class="mt-2.5 text-lg leading-snug font-bold text-fg">
-    <a href={postHref(post)} class="hover:text-accent">{d.title}</a>
+  <Heading class="mt-2.5 text-xl leading-snug font-bold text-fg">
+    <a href={postHref(post)} class="after:absolute after:inset-0 group-hover:text-accent">{d.title}</a>
   </Heading>
   <p class="mt-2 flex-1 text-sm leading-relaxed text-muted">{d.description}</p>
   <ul class="mt-4 flex flex-wrap gap-1.5" aria-label="태그">
@@ -32,9 +32,7 @@ const related = d.relatedProjects.map((s) => projects.find((p) => p.slug === s))
   </ul>
   {
     related.length > 0 && (
-      <p class="mt-3 border-t border-line pt-3 text-xs text-faint">
-        관련 프로젝트 · {related.map((p) => p!.web?.short_title ?? p!.title).join(', ')}
-      </p>
+      <p class="mt-3 text-xs text-faint">관련 프로젝트 · {related.map((p) => p!.web?.short_title ?? p!.title).join(', ')}</p>
     )
   }
 </article>

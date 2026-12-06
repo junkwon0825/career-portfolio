@@ -1,0 +1,38 @@
+---
+/**
+ * 좁혀지는 단계(후보 검색 → 순위화). 폭은 단계의 개념적 감소를 나타낼 뿐 값에 비례하지 않는다.
+ * 숫자는 호출하는 MDX가 근거와 함께 넘긴다.
+ */
+interface Stage {
+  label: string;
+  value: string;
+  note: string;
+}
+interface Props {
+  stages: Stage[];
+  caption?: string;
+}
+const { stages, caption } = Astro.props;
+const widths = ['100%', '72%', '46%', '22%'];
+---
+
+<figure class="not-prose my-10">
+  <ol class="space-y-3">
+    {
+      stages.map((s, i) => (
+        <li>
+          <div class:list={['h-2', i === stages.length - 1 ? 'bg-accent' : 'bg-fg']} style={`width:${widths[Math.min(i, widths.length - 1)]}`}></div>
+          <div class="mt-2 grid gap-x-6 gap-y-0.5 sm:grid-cols-[minmax(0,14rem)_minmax(0,1fr)]">
+            <p class="text-sm font-bold text-fg">
+              <span class="mr-2 font-mono text-xs text-accent">{String(i + 1).padStart(2, '0')}</span>{s.label}
+            </p>
+            <p class="text-sm text-muted">
+              <span class="font-display text-base font-bold text-fg">{s.value}</span> · {s.note}
+            </p>
+          </div>
+        </li>
+      ))
+    }
+  </ol>
+  {caption && <figcaption class="mt-5 text-xs text-faint">{caption}</figcaption>}
+</figure>

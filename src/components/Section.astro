@@ -1,0 +1,20 @@
+---
+/** Reference A(Minimal B&W): 좌측 대문자 라벨 + 우측 본문의 2열 섹션 */
+interface Props {
+  label: string;
+  id?: string;
+  /** 본문 위쪽 간격을 줄이고 싶을 때 */
+  tight?: boolean;
+}
+const { label, id, tight = false } = Astro.props;
+const hid = id ? `${id}-heading` : undefined;
+---
+
+<section id={id} aria-labelledby={hid} class:list={['container-page scroll-mt-20', tight ? 'py-8 lg:py-10' : 'py-12 lg:py-20']}>
+  <div class="grid gap-5 lg:grid-cols-[12rem_minmax(0,1fr)] lg:gap-14">
+    <h2 id={hid} class="label-col lg:pt-2">{label}</h2>
+    <div class="min-w-0">
+      <slot />
+    </div>
+  </div>
+</section>
