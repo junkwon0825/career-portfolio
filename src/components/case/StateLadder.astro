@@ -1,0 +1,41 @@
+---
+/**
+ * 진행 상태 3단계(CURRENT / IN PROGRESS / FINAL TARGET)를 선 모양으로 구분한다.
+ * CURRENT = 실선·진한 강조, IN PROGRESS = 점선·포인트 색, FINAL TARGET = 점선·옅은 톤.
+ * 포트폴리오 Final의 Smart Factory 페이지와 같은 규칙.
+ */
+export interface State {
+  label: string;
+  text: string;
+}
+interface Props {
+  states: State[];
+  note?: string;
+}
+const { states, note } = Astro.props;
+const kind = (l: string) => (l.startsWith('CURRENT') ? 'current' : l.startsWith('IN PROGRESS') ? 'progress' : 'target');
+---
+
+<figure class="not-prose my-10">
+  <ol class="border-t border-fg">
+    {
+      states.map((s) => {
+        const k = kind(s.label);
+        return (
+          <li
+            class:list={[
+              'grid gap-2 py-6 md:grid-cols-[13rem_minmax(0,1fr)] md:gap-10',
+              k === 'current' && 'border-b-2 border-fg',
+              k === 'progress' && 'border-b border-dashed border-accent',
+              k === 'target' && 'border-b border-dashed border-faint/60',
+            ]}
+          >
+            <p class:list={['font-mono text-xs font-bold tracking-widest uppercase', k === 'progress' ? 'text-accent' : k === 'current' ? 'text-fg' : 'text-faint']}>{s.label}</p>
+            <p class:list={['text-[15px] leading-relaxed', k === 'target' ? 'text-muted' : 'text-fg']}>{s.text}</p>
+          </li>
+        );
+      })
+    }
+  </ol>
+  {note && <figcaption class="mt-3 text-xs leading-relaxed text-muted">{note}</figcaption>}
+</figure>
