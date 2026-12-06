@@ -13,12 +13,12 @@ const cats = (Object.keys(BLOG_CATEGORIES) as BlogCategory[])
 ---
 
 <nav aria-label="카테고리">
-  <ul class="flex flex-wrap gap-2 text-sm">
+  <ul class="flex flex-wrap gap-x-6 gap-y-2 text-sm">
     <li>
       <a
         href="/blog/"
         aria-current={!current ? 'page' : undefined}
-        class:list={['inline-block rounded-full border px-3 py-1', !current ? 'border-accent text-accent' : 'border-line text-muted hover:text-fg']}
+        class:list={['inline-block border-b pb-0.5', !current ? 'border-fg font-semibold text-fg' : 'border-transparent text-muted hover:border-line hover:text-fg']}
       >
         전체 <span class="font-mono text-xs text-faint">{posts.length}</span>
       </a>
@@ -29,7 +29,7 @@ const cats = (Object.keys(BLOG_CATEGORIES) as BlogCategory[])
           <a
             href={categoryHref(c)}
             aria-current={current === c ? 'page' : undefined}
-            class:list={['inline-block rounded-full border px-3 py-1', current === c ? 'border-accent text-accent' : 'border-line text-muted hover:text-fg']}
+            class:list={['inline-block border-b pb-0.5', current === c ? 'border-fg font-semibold text-fg' : 'border-transparent text-muted hover:border-line hover:text-fg']}
           >
             {BLOG_CATEGORIES[c]} <span class="font-mono text-xs text-faint">{n}</span>
           </a>

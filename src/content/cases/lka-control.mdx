@@ -1,13 +1,15 @@
 ---
 project: lka-control
-subtitle: 학부 3인 팀 프로젝트에서 MATLAB/Simulink 기반 차선 유지 제어 시스템 구현을 주도했습니다. 횡방향 위치 오차와 진행 방향 오차를 각각 PID로 제어하고, Stateflow로 구간별 gain을 바꿨습니다.
-status: 완료 · 원본 학부 프로젝트 + 2026 MATLAB 재구성
+subtitle: 3인 팀 졸업프로젝트에서 MATLAB/Simulink 기반 차선 유지 제어 시스템 구현을 주도했습니다. 횡방향 위치 오차와 진행 방향 오차를 각각 PID로 제어하고, Stateflow로 구간별 gain을 바꿨습니다.
+status: 완료 · 원본 졸업프로젝트 + 2026 MATLAB 재구성
 question: 차선 중앙을 유지하려면 차량의 횡방향 위치 오차와 진행 방향 오차를 어떻게 함께 줄여야 하는가?
-related: [mini-car, carla-npu-autonomous-driving]
+related: [carla-npu-autonomous-driving, smart-factory-npu]
 ---
 
 import Flow from '../../components/case/Flow.astro';
 import Figure from '../../components/case/Figure.astro';
+import Track from '../../components/case/Track.astro';
+import StatRow from '../../components/case/StatRow.astro';
 import ProjectMetrics from '../../components/case/ProjectMetrics.astro';
 import ProjectRole from '../../components/case/ProjectRole.astro';
 import totalFlow from '../../assets/projects/lka-total-flow.png';
@@ -26,7 +28,35 @@ export const RECON = 'https://github.com/junkwon0825/Autonomous-Driving/tree/mai
 이 페이지는 두 시기의 작업을 나눠서 보여줍니다.
 
 - **원본 학부 프로젝트** — MATLAB/Simulink와 Stateflow로 만든 3인 팀 프로젝트입니다. 이 페이지의 대표 수치(+10.67 / −13.64 cm 등)는 모두 원본 발표 결과입니다.
-- **2026 재구성·재검증** — 같은 차량 파라미터로 MATLAB 코드만으로 다시 구현하고 7개 시나리오를 자동 검사한 작업입니다. Simulink와 Stateflow는 포함하지 않으며, 원본 결과를 재현한 것이 아닙니다.
+- **2026 재구성·재검증** — 같은 차량 파라미터로 MATLAB 코드만으로 다시 구현하고 시나리오를 자동 검사한 작업입니다. Simulink와 Stateflow는 포함하지 않으며, 원본 결과를 재현한 것이 아닙니다.
+
+<Track
+  title="Control chain · 원본 Simulink"
+  steps={[
+    { label: 'Bicycle Model', sub: '수업 제공 차량 모델 위에 구성' },
+    { label: 'Lateral / Yaw Error', sub: '횡방향 위치 오차 · 진행 방향 오차' },
+    { label: 'Dual PID', sub: 'Lateral PID + Yaw PID', hot: true },
+    { label: 'Stateflow', sub: '속도 구간별 gain scheduling', hot: true },
+    { label: 'Steering', sub: '합산 · Saturation → 조향각' },
+  ]}
+/>
+
+<Figure
+  src={controller}
+  alt="원본 LKAS Controller 내부. State Flow Chart가 위치 X, Y를 받아 Lateral PID와 Yaw Angle PID의 Kp, Ki, Kd와 목표 속도를 공급하고, 두 PID 출력을 더한 뒤 Saturate 블록을 거쳐 Steering Angle을 출력한다"
+  caption="원본 · LKAS Controller: Stateflow → 두 PID의 gain, 두 출력 합산 후 Saturation"
+  source="05_LKAS_Project"
+  sourceHref={ORIG}
+/>
+
+<StatRow
+  title="원본 팀 시뮬레이션 결과 · 전체 주행의 최대 / 최소"
+  items={[
+    { value: '+10.67 / −13.64 cm', label: 'Lateral Offset', note: '팀 결과, 학부 원본 Simulink' },
+    { value: '+5.53 / −4.64°', label: 'Yaw Error', note: '팀 결과, 학부 원본 Simulink' },
+    { value: '3인 팀', label: 'Implementation Lead', note: '실차 주행이 아닌 시뮬레이션' },
+  ]}
+/>
 
 ## 02. 문제
 
@@ -45,6 +75,10 @@ export const RECON = 'https://github.com/junkwon0825/Autonomous-Driving/tree/mai
 
 ## 04. 구조
 
+<details class="not-prose my-6 border-y border-line py-3">
+  <summary class="cursor-pointer text-sm font-semibold text-fg">원본 Simulink 제어 루프 상세 (제어 주기 0.1 s)</summary>
+  <div class="mt-4">
+
 <Flow
   title="원본 Simulink 제어 루프"
   caption="제어 주기 0.1 s"
@@ -57,6 +91,8 @@ export const RECON = 'https://github.com/junkwon0825/Autonomous-Driving/tree/mai
     { label: 'Bicycle Model', sub: '수업 제공 차량 모델' },
   ]}
 />
+  </div>
+</details>
 
 <Figure
   src={totalFlow}
@@ -66,19 +102,12 @@ export const RECON = 'https://github.com/junkwon0825/Autonomous-Driving/tree/mai
   sourceHref={ORIG}
 />
 
-<Figure
-  src={controller}
-  alt="원본 LKAS Controller 내부. State Flow Chart가 위치 X, Y를 받아 Lateral PID와 Yaw Angle PID의 Kp, Ki, Kd와 목표 속도를 공급하고, 두 PID 출력을 더한 뒤 Saturate 블록을 거쳐 Steering Angle을 출력한다"
-  caption="원본 · LKAS Controller: Stateflow → 두 PID의 gain, 두 출력 합산 후 Saturation"
-  source="05_LKAS_Project"
-  sourceHref={ORIG}
-/>
 
 ## 05. 엔지니어링 결정
 
 ### 왜 Bicycle Model인가
 
-차선 유지에서 필요한 것은 차량의 횡방향 이동과 yaw 회전이었습니다. 앞·뒤 바퀴를 하나씩으로 묶은 Bicycle Model은 질량(2,045 kg), yaw 관성(5,428 kg·m²), 무게중심에서 앞·뒤 축까지 거리(1.488 / 1.712 m), 앞·뒤 코너링 강성만으로 이 두 움직임을 표현합니다. 원본에서는 수업에서 제공된 모델을 그대로 썼고, 2026 재구성에서는 같은 파라미터로 선형 Dynamic Bicycle Model을 직접 구현했습니다.
+차선 유지에서 필요한 것은 차량의 횡방향 이동과 yaw 회전이었습니다. 앞·뒤 바퀴를 하나씩으로 묶은 Bicycle Model은 질량, yaw 관성, 무게중심에서 앞·뒤 축까지의 거리, 앞·뒤 코너링 강성만으로 이 두 움직임을 표현합니다. 원본에서는 수업에서 제공된 모델을 그대로 썼고, 2026 재구성에서는 같은 파라미터로 선형 Dynamic Bicycle Model을 직접 구현했습니다.
 
 ### 두 오차에 PID를 하나씩
 
@@ -95,7 +124,7 @@ Lateral PID는 횡방향 위치 오차를, Yaw PID는 진행 방향 오차를 �
 | 좌·우회전 | 약 20 km/h | `Speed_20` |
 | U-Turn | 약 15 km/h | `Speed_15` |
 
-상태 전환은 곡률을 추정하지 않고, 지도 위 지정 지점에 차량이 3.0 m 이내로 들어왔는지(`check_position`)로 판단했습니다.
+상태 전환은 곡률을 추정하지 않고, 지도 위 지정 지점 근처에 차량이 들어왔는지(`check_position`)로 판단했습니다.
 
 <Figure
   src={stateflow}
@@ -127,21 +156,19 @@ Lateral PID는 횡방향 위치 오차를, Yaw PID는 진행 방향 오차를 �
 
 ## 06. 원본 결과
 
-직선, S-Curve, 좌·우회전, U-Turn을 이어서 달린 약 250초 전체 주행에서의 최대·최소값입니다. 팀 결과이며 원본 발표 자료에 기록된 값입니다.
+직선, S-Curve, 좌·우회전, U-Turn을 이어서 달린 전체 주행에서의 최대·최소값입니다. 팀 결과이며 원본 발표 자료에 기록된 값입니다.
 
 <ProjectMetrics slug="lka-control" />
 
-같은 주행에서 Steering Angle은 최대 +7.94°, 최소 −6.27°였습니다.
-
 <Figure
   src={scope}
-  alt="원본 전체 주행 Scope. 약 250초 동안 Lateral Offset, Steering Angle, Yaw angle, 속도 그래프. 속도는 구간에 따라 30, 25, 20, 15 km/h로 바뀐다"
+  alt="원본 전체 주행 Scope. Lateral Offset, Steering Angle, Yaw angle, 속도 그래프. 속도는 구간에 따라 30, 25, 20, 15 km/h로 바뀐다"
   caption="원본 · 전체 주행 Scope. 속도가 구간별로 30 → 25 → 20 → 15 km/h로 바뀝니다"
   source="05_LKAS_Project"
   sourceHref={ORIG}
 />
 
-횡방향 편차는 약 ±14 cm, 조향각은 약 ±8° 이내였습니다. Yaw Error는 대부분 ±5° 근처였지만 복합 곡선 구간에서 최대 +5.53°까지 커졌고, 단순 PID로는 곡률과 속도가 바뀌는 구간에서 한계가 있다는 것을 확인했습니다.
+횡방향 편차는 약 ±14 cm 이내였습니다. Yaw Error는 대부분 ±5° 근처였지만 복합 곡선 구간에서 최대 +5.53°까지 커졌고, 단순 PID로는 곡률과 속도가 바뀌는 구간에서 한계가 있다는 것을 확인했습니다.
 
 ## 07. 2026 재구성 · 재검증
 
@@ -151,29 +178,22 @@ Lateral PID는 횡방향 위치 오차를, Yaw PID는 진행 방향 오차를 �
 
 - **모델** — 같은 차량 파라미터의 선형 Dynamic Bicycle Model, 제어 주기 사이를 1 ms RK4로 적분
 - **제어** — Lateral·Heading 이산 PID 합산, 조향 ±30° 포화, 포화를 더 키우는 방향의 적분 갱신을 멈추는 conditional integration anti-windup
-- **시나리오** — 7개, 각 10초·101 제어 샘플: 직선 복원, 일정 곡률, 큰 초기 오차, 속도 ramp, 노이즈·외란, 노이즈 없는 비교, 차선 변경 reference
-- **검사** — 7개 시나리오 실행, 저장된 CSV 수치와의 일치, 그래프 생성을 테스트 스크립트로 자동 확인
-
-| 재구성 시나리오 | RMS 횡방향 오차 | 비고 |
-|---|---|---|
-| 직선 초기 오차 복원 | 0.003795 m | 정착 0.2 s |
-| 큰 초기 오차 (0.15 m, 0.05 rad) | 0.025533 m | 조향 ±30° 포화 4/101 샘플 |
-| 노이즈 + 300 N 외란 | 0.025009 m | 2 cm 정착 기준 미달 |
-| 같은 조건, 노이즈·외란 없음 | 0.008993 m | 비교 기준 |
+- **시나리오** — 직선 복원, 일정 곡률, 큰 초기 오차, 속도 ramp, 노이즈·외란, 노이즈 없는 비교, 차선 변경 reference
+- **검사** — 시나리오 실행, 저장된 CSV 수치와의 일치, 그래프 생성을 테스트 스크립트로 자동 확인
 
 <Figure
   src={recon}
-  alt="2026 MATLAB 재구성 시뮬레이션 7개 시나리오의 횡방향 오차, 헤딩 오차, 조향 명령, 속도 그래프"
-  caption="2026 MATLAB 재구성 · 7개 시나리오 비교 (원본 Simulink 결과 아님)"
+  alt="2026 MATLAB 재구성 시뮬레이션 시나리오의 횡방향 오차, 헤딩 오차, 조향 명령, 속도 그래프"
+  caption="2026 MATLAB 재구성 · 시나리오 비교 (원본 Simulink 결과 아님)"
   source="lkas-control-mini-car"
   sourceHref={RECON}
 />
 
 ## 08. 결과 요약
 
-- 원본: 직선·S-Curve·좌우회전·U-Turn 전체 주행에서 Lateral Offset +10.67 / −13.64 cm, 조향각 약 ±8° 이내 (팀 결과)
+- 원본: 직선·S-Curve·좌우회전·U-Turn 전체 주행에서 Lateral Offset +10.67 / −13.64 cm (팀 결과)
 - 원본: Stateflow 위치 기반 gain scheduling으로 구간별 속도·gain 전환
-- 2026 재구성: 같은 파라미터로 코드 구현, 7개 시나리오 자동 검사, 포화·anti-windup 동작 확인
+- 2026 재구성: 같은 파라미터로 코드 구현, 시나리오 자동 검사, 포화·anti-windup 동작 확인
 
 ## 09. 한계
 
@@ -200,7 +220,7 @@ Lateral PID는 횡방향 위치 오차를, Yaw PID는 진행 방향 오차를 �
 
 2026년에 다시 정리하면서는 원본 결과와 새 결과를 섞지 않는 것이 중요했습니다. 원본 수치는 발표 자료의 기록으로 두고, 재구성은 재구성대로 시험 조건과 결과를 따로 남겼습니다.
 
-이후 별도의 [Vision 기반 미니카](/projects/#automotive) 프로젝트에서 카메라 차선 인식과 PWM 모터 제어를 경험했습니다. 미니카는 이 PID 제어기를 옮긴 것이 아니라 다른 방식의 제어입니다.
+이후 Raspberry Pi 5 기반 미니카에서 차선을 실시간 인식하고 라인을 따라 주행하도록 구현했습니다(2025.08–09). 흐름은 Picamera2 영상 → Gray/Blur · Canny Edge → 좌·우 차선 중심 계산 → 편차 정규화·Deadband → PWM 속도 차등이며, 사용 하드웨어는 Raspberry Pi 5 · Picamera2 · GPIO/PWM · DC Motor · Motor Driver입니다. 미니카는 이 PID 제어기를 옮긴 것이 아니라 다른 방식의 제어입니다.
 
 ## 11. 근거 자료
 

@@ -10,6 +10,7 @@ const p = await getProject(slug);
 const scopeLabel: Record<string, string> = {
   offline_benchmark: '오프라인 벤치마크',
   simulation: 'CARLA 시뮬레이션',
+  simulink_simulation: 'Simulink 시뮬레이션',
   model_comparison: '모델 비교 실험',
   team_backtest: '팀 결과 · backtest',
   local_holdout: 'Local Holdout Validation',
@@ -25,7 +26,7 @@ const evidenceHref = (e?: string) => (repo && e && !e.includes('*') ? `${repo}/b
     (p.metrics ?? []).map((m) => {
       const href = evidenceHref(m.evidence);
       return (
-        <li class="rounded-lg border border-line bg-surface p-4">
+        <li class="rounded-sm border border-line bg-surface p-4">
           <p class:list={['text-lg font-bold text-accent', /[가-힣]/.test(m.value) ? '' : 'font-mono']}>{m.value}</p>
           <p class="mt-1 text-sm text-fg">{m.name}</p>
           <p class="mt-1.5 flex flex-wrap gap-x-2 text-[11px] text-faint">

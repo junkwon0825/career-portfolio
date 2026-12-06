@@ -3,12 +3,15 @@ project: lane-segmentation
 subtitle: 자동차 인공지능 수업에서 PyTorch U-Net으로 차선 분할 모델을 만들어 Kaggle에 제출했고, 이후 데이터 검사와 검증 방식부터 다시 만들었습니다.
 status: 완료 · 원본 2025.05–06 / 이후 개선 2026.11
 question: 픽셀의 4.28%뿐인 차선을, 같은 주행 장면이 학습과 검증에 섞이지 않는 조건에서 얼마나 정확히 분할할 수 있는가?
-related: [carla-npu-autonomous-driving, mini-car]
+related: [carla-npu-autonomous-driving, lka-control]
 ---
 
 import Flow from '../../components/case/Flow.astro';
 import Figure from '../../components/case/Figure.astro';
 import ImageGrid from '../../components/case/ImageGrid.astro';
+import LanePanels from '../../components/case/LanePanels.astro';
+import ConditionTable from '../../components/case/ConditionTable.astro';
+import Track from '../../components/case/Track.astro';
 import ProjectMetrics from '../../components/case/ProjectMetrics.astro';
 import ProjectRole from '../../components/case/ProjectRole.astro';
 import bestInput from '../../assets/projects/lane-best-input.jpg';
@@ -25,25 +28,40 @@ export const PRED = 'https://github.com/junkwon0825/Autonomous-Driving/tree/main
 
 ## 01. 개요
 
-이 프로젝트에는 두 개의 결과가 있고, 서로 다른 실험입니다.
+<LanePanels
+  input={{ src: bestInput, alt: '고속도로 주행 영상 입력 프레임. 노란 중앙선과 점선 차선이 보인다' }}
+  gt={{ src: bestGt, alt: '이진화한 정답 차선 mask. 흰 선 세 개' }}
+  pred={{ src: bestPred, alt: 'U-Net 예측 차선 mask. 정답과 거의 같은 흰 선 세 개' }}
+  fail={{ src: fail000, alt: '왼쪽의 여러 차선 경계가 초록으로만 표시되고 오른쪽 가장자리 선은 빨강으로 표시된 실패 overlay' }}
+  caption="2026 개선 구현 · validation. 앞의 세 장은 같은 프레임(Dice 0.904)이고, Failure Case는 다른 프레임의 overlay입니다."
+  failCaption="Dice 0.144 — 왼쪽 인접 차선 경계 여러 개를 놓침(초록), 오른쪽 가장자리 선은 정답에 없는 예측(빨강). overlay에서 초록은 정답만, 빨강은 예측만입니다."
+  sourceHref={PRED}
+/>
 
-| | 원본 수업 프로젝트 | 이후 개선 구현 |
-|---|---|---|
-| 시기 | 2025.05 – 06 | 2026.11 |
-| 입력 크기 | 256×512 | 288×512 |
-| Loss | BCE + Dice | BCE |
-| TTA | 좌우 반전 | 사용하지 않음 |
-| 검증 분할 | 기록 없음 | 날짜 그룹 holdout |
-| 점수 | **Kaggle Public Score — 0.69166** | **Post-competition Submission — 0.75676** |
-| 코드 | 남아 있지 않음 | 공개 저장소 |
+이 프로젝트에는 두 개의 결과가 있고, 서로 다른 실험입니다. 아래는 두 실험의 조건을 나란히 놓은 것이며, 점수 차이를 개선율로 환산하지 않습니다.
 
-0.75676은 대회가 끝난 뒤(2025-06-22 종료) 제출해 평가받은 점수로, 공식 순위나 최종 leaderboard 결과가 아닙니다. 원본 코드가 남아 있지 않아 두 점수의 차이를 특정 변경 하나의 효과로 나눌 수 없습니다. 두 결과는 타임라인으로만 이어서 보여줍니다.
+<ConditionTable
+  aLabel="원본 수업 프로젝트"
+  bLabel="이후 개선 구현"
+  rows={[
+    { label: '시기', a: '2025.05 – 06', b: '2026.11' },
+    { label: '입력 크기', a: '256×512', b: '288×512' },
+    { label: 'Loss', a: 'BCE + Dice', b: 'BCE' },
+    { label: 'TTA', a: '좌우 반전', b: '사용하지 않음' },
+    { label: '검증 분할', a: '기록 없음', b: '날짜 그룹 holdout' },
+    { label: '점수', a: 'Kaggle Public 0.69166', b: 'Post-competition Public 0.75676', hot: true },
+    { label: '코드', a: '남아 있지 않음', b: '공개 저장소' },
+  ]}
+  note="입력 크기 · Loss · TTA · 분할이 함께 달라 점수 차이의 원인을 하나의 기법으로 단정하지 않습니다."
+/>
+
+0.75676은 대회가 끝난 뒤제출해 평가받은 점수로, 공식 순위나 최종 leaderboard 결과가 아닙니다. 원본 코드가 남아 있지 않아 두 점수의 차이를 특정 변경 하나의 효과로 나눌 수 없습니다. 두 결과는 타임라인으로만 이어서 보여줍니다.
 
 ## 02. 문제
 
 Kaggle Lane Segmentation Challenge의 주행 영상에서 차선 픽셀을 분할하는 Binary Semantic Segmentation 문제입니다.
 
-- **데이터** — 학습용 이미지와 mask 3,626쌍(1280×720 JPEG), 테스트 이미지 2,782장
+- **데이터** — 학습용 이미지와 mask(JPEG), 테스트 이미지
 - **불균형** — 차선 픽셀은 전체의 4.28%
 - **평가** — 이미지별 Dice의 평균 (대회 기준)
 
@@ -55,6 +73,20 @@ Kaggle Lane Segmentation Challenge의 주행 영상에서 차선 픽셀을 분�
 
 ## 04. 파이프라인 (개선 구현)
 
+<Track
+  title="Pipeline · 2026 개선 구현"
+  steps={[
+    { label: 'Input Image', sub: 'JPEG · 학습 3,216 / 검증 410' },
+    { label: 'U-Net', sub: 'BCE baseline · 288×512', hot: true },
+    { label: 'Mask Prediction', sub: 'threshold 0.5 → 0.35 조정' },
+    { label: 'Evaluation', sub: '이미지별 Dice · 날짜 그룹 holdout' },
+  ]}
+/>
+
+<details class="not-prose my-6 border-y border-line py-3">
+  <summary class="cursor-pointer text-sm font-semibold text-fg">파이프라인 상세</summary>
+  <div class="mt-4">
+
 <Flow
   title="2026 개선 구현"
   layout="grid"
@@ -65,10 +97,12 @@ Kaggle Lane Segmentation Challenge의 주행 영상에서 차선 픽셀을 분�
     { label: 'U-Net', sub: '32-64-128-256-512, skip connection' },
     { label: 'BCE · AdamW', sub: '288×512, seed 42' },
     { label: 'Checkpoint', sub: 'validation BCE 최소 · early stopping' },
-    { label: 'Threshold 선택', sub: '0.25–0.75 비교 → 0.35' },
+    { label: 'Threshold 선택', sub: 'threshold를 낮춰 recall 보완' },
     { label: '제출 형식 검증', sub: 'RLE 순서 · index base 확인', tone: 'hot' },
   ]}
 />
+  </div>
+</details>
 
 ## 05. 엔지니어링 결정
 
@@ -80,11 +114,7 @@ Kaggle Lane Segmentation Challenge의 주행 영상에서 차선 픽셀을 분�
 
 파일명에 촬영 날짜가 들어 있었습니다. 무작위로 나누면 몇 프레임 차이의 거의 같은 장면이 학습과 검증에 동시에 들어가 성능이 부풀려집니다. 그래서 날짜 그룹 단위로 나눴습니다.
 
-| 날짜 그룹 | 이미지 수 | 사용 |
-|---|---|---|
-| 0313 | 2,858 | train |
-| 0531 | 358 | train |
-| 0601 | 410 | validation (seed 42) |
+분할은 train 3,216 / validation 410입니다(날짜 그룹 holdout).
 
 그룹이 몇 개뿐이라 validation이 전체 주행 조건을 대표하지는 못한다는 한계도 함께 기록했습니다.
 
@@ -108,45 +138,31 @@ Kaggle Lane Segmentation Challenge의 주행 영상에서 차선 픽셀을 분�
 
 <ProjectMetrics slug="lane-segmentation" />
 
-Validation 410장, 0601 날짜 그룹 기준입니다.
-
-| 조건 | 이미지별 Dice 평균 | pixel Dice | IoU | precision | recall |
-|---|---|---|---|---|---|
-| threshold 0.5 | 0.686 | 0.684 | 0.519 | 0.824 | 0.584 |
-| threshold 0.35 | 0.715 | 0.713 | 0.554 | 0.745 | 0.684 |
-
-threshold 0.5에서는 precision 0.82에 비해 recall이 0.58로 낮았습니다. 모델이 차선을 잘못 그리기보다 놓치는 쪽이었다는 뜻이라 threshold를 낮췄습니다. 다만 같은 validation으로 threshold를 고르고 성능도 보고했으므로 0.35의 수치는 독립 평가가 아닙니다.
-
-이미지별로 보면 중앙값은 0.726이었고, 410장 중 Dice 0.8 이상이 70장, 0.5 미만이 9장이었습니다.
+Validation 지표의 세부 값은 공개 저장소의 결과 파일에 있으며, 이 페이지에는 Final 이력서·포트폴리오에서 확인한 값만 싣습니다. threshold를 고른 같은 validation으로 성능도 보고했으므로 독립 평가 점수가 아닙니다.
 
 <Figure
   src={loss}
   alt="U-Net BCE 학습 곡선. Train BCE는 epoch마다 계속 내려가고, Validation BCE는 세 번째 epoch에서 가장 낮은 뒤 다시 올라간다"
-  caption="2026 개선 구현 · 학습 곡선. Validation BCE는 epoch 3에서 가장 낮았고 이후 올라가 epoch 7에서 학습을 멈췄습니다"
+  caption="2026 개선 구현 · 학습 곡선. Validation BCE가 가장 낮은 지점 이후에는 올라가 학습을 멈췄습니다"
   source="results/figures"
   sourceHref={REPO}
 />
 
-Train loss는 계속 내려갔지만 validation loss는 epoch 3 이후 올라갔습니다. 과적합 신호로 보고 validation BCE가 가장 낮은 epoch 3 checkpoint를 썼습니다. 학습 로그의 epoch 6 Dice(0.698)는 별도 값이며 checkpoint와 혼동하지 않았습니다.
+Train loss는 계속 내려갔지만 validation loss는 가장 낮은 지점 이후 올라갔습니다. 과적합 신호로 보고 validation BCE가 가장 낮은 checkpoint를 썼습니다.
 
-<ImageGrid
-  caption="2026 improved implementation validation sample · Dice 0.904. overlay에서 초록은 정답, 빨강은 예측, 겹친 곳은 주황"
+<Figure
+  src={bestOverlay}
+  alt="입력 영상 위에 정답(초록)과 예측(빨강)을 겹친 화면. 대부분 겹쳐 주황색으로 보인다"
+  caption="validation sample overlay. 초록은 정답, 빨강은 예측, 겹친 곳은 주황"
+  source="results/predictions"
   sourceHref={PRED}
-  items={[
-    { src: bestInput, label: 'Input', alt: '고속도로 주행 영상 입력 프레임' },
-    { src: bestGt, label: 'Ground Truth', alt: '이진화한 정답 차선 mask' },
-    { src: bestPred, label: 'Prediction', alt: 'U-Net 예측 차선 mask' },
-    { src: bestOverlay, label: 'Overlay', alt: '입력 영상 위에 정답(초록)과 예측(빨강)을 겹친 화면. 대부분 겹쳐 주황색으로 보인다' },
-  ]}
 />
 
 ## 08. 결과
 
-- 원본: Kaggle Public Score 0.69166 (Private 0.69043)
-- 개선: Post-competition Submission Public 0.75676 (Private 0.75864), 같은 대회 leaderboard의 제출 간 비교
-- 개선 구현 validation: 이미지별 Dice 평균 0.686 (threshold 0.5)
-
-Kaggle 점수는 테스트 데이터 평가이고 validation Dice와는 평가 집합이 달라 직접 비교하지 않습니다.
+- 원본: Kaggle Public Score 0.69166
+- 개선: Post-competition Submission Public 0.75676, 같은 대회 leaderboard의 제출 간 비교
+Kaggle 점수는 테스트 데이터 평가이며, 원본과 개선 구현의 조건이 달라 점수 차이를 하나의 원인으로 해석하지 않습니다.
 
 ## 09. 실패 분석
 
@@ -159,7 +175,7 @@ Kaggle 점수는 테스트 데이터 평가이고 validation Dice와는 평가 �
   items={[
     { src: fail000, label: 'Dice 0.144 — 왼쪽 인접 차선 경계 여러 개를 놓침 (초록), 오른쪽 가장자리 선은 정답에 없는 예측 (빨강)', alt: '왼쪽의 여러 차선 경계가 초록으로만 표시되고 오른쪽 가장자리에 빨간 예측선이 있는 overlay' },
     { src: fail329, label: 'Dice 0.302 — 밝게 바랜 노면에서 차선 대부분을 놓침', alt: '햇빛에 밝게 바랜 노면 위 차선이 대부분 초록으로만 표시된 overlay' },
-    { src: fail269, label: 'Dice 0.458 — 예측선과 정답선이 겹치지 않고 어긋난 구간이 있음', alt: '오른쪽 차선 부근에서 초록 정답선과 빨간 예측선이 나란히 어긋나 있는 overlay' },
+    { src: fail269, label: '예측선과 정답선이 겹치지 않고 어긋난 구간이 있음', alt: '오른쪽 차선 부근에서 초록 정답선과 빨간 예측선이 나란히 어긋나 있는 overlay' },
   ]}
 />
 

@@ -18,9 +18,16 @@ export async function getProjects() {
 }
 
 export async function getFeaturedProjects() {
-  return (await getProjects())
-    .filter((p) => p.web?.featured !== undefined)
-    .sort((a, b) => (a.web!.featured ?? 99) - (b.web!.featured ?? 99));
+  const priority = [
+    'carla-npu-autonomous-driving',
+    'council-minutes-ai',
+    'port-vessel-matching',
+    'lane-segmentation',
+    'lka-control',
+    'smart-factory-npu',
+  ];
+  const bySlug = new Map((await getProjects()).map((p) => [p.slug, p]));
+  return priority.map((slug) => bySlug.get(slug)).filter((p): p is Project => Boolean(p));
 }
 
 export async function getProject(slug: string) {

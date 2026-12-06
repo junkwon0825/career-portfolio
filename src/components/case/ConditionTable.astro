@@ -1,0 +1,36 @@
+---
+/** 두 실험의 조건을 나란히 놓는다. 결과 차이를 개선율로 환산하지 않는다. */
+interface Row {
+  label: string;
+  a: string;
+  b: string;
+  hot?: boolean;
+}
+interface Props {
+  aLabel: string;
+  bLabel: string;
+  rows: Row[];
+  note?: string;
+}
+const { aLabel, bLabel, rows, note } = Astro.props;
+---
+
+<figure class="not-prose my-10">
+  <div class="grid grid-cols-[6.5rem_1fr_1fr] gap-x-4 border-b border-fg pb-2 sm:grid-cols-[9rem_1fr_1fr]">
+    <span></span>
+    <span class="label-col text-faint">{aLabel}</span>
+    <span class="label-col text-faint">{bLabel}</span>
+  </div>
+  <dl>
+    {
+      rows.map((r) => (
+        <div class="grid grid-cols-[6.5rem_1fr_1fr] gap-x-4 border-b border-line py-3 sm:grid-cols-[9rem_1fr_1fr]">
+          <dt class="text-xs font-semibold text-muted">{r.label}</dt>
+          <dd class:list={['text-sm', r.hot ? 'font-display text-lg font-bold text-fg' : 'text-fg']}>{r.a}</dd>
+          <dd class:list={['text-sm', r.hot ? 'font-display text-lg font-bold text-fg' : 'text-fg']}>{r.b}</dd>
+        </div>
+      ))
+    }
+  </dl>
+  {note && <figcaption class="mt-4 max-w-2xl text-xs leading-relaxed text-muted">{note}</figcaption>}
+</figure>

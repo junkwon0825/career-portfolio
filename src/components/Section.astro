@@ -1,0 +1,26 @@
+---
+/** Reference A(Minimal B&W): 좌측 대문자 라벨 + 우측 본문의 2열 섹션 */
+interface Props {
+  label: string;
+  id?: string;
+  /** 본문 위쪽 간격을 줄이고 싶을 때 */
+  tight?: boolean;
+  /** B Variation 4: 밝은 회색 밴드 (라이트/다크 모두 surface-2) */
+  band?: boolean;
+  /** C 계열 어두운 강조 구간 (Home 1~2곳 한정) */
+  dark?: boolean;
+}
+const { label, id, tight = false, band = false, dark = false } = Astro.props;
+const hid = id ? `${id}-heading` : undefined;
+---
+
+<div class:list={[band && 'band-surface border-y border-line bg-surface-2', dark && 'band-dark']}>
+  <section id={id} aria-labelledby={hid} class:list={['container-page scroll-mt-20', tight ? 'py-8 lg:py-10' : 'py-12 lg:py-20']}>
+    <div class="grid gap-5 lg:grid-cols-[12rem_minmax(0,1fr)] lg:gap-14">
+      <h2 id={hid} class="label-col lg:pt-2">{label}</h2>
+      <div class="min-w-0">
+        <slot />
+      </div>
+    </div>
+  </section>
+</div>

@@ -29,54 +29,54 @@ const description = `${web.problem}. ${(p.technologies ?? web.tags).slice(0, 4).
 
 <BaseLayout title={p.title} description={description} ogType="article">
   <article>
-    <!-- Hero -->
-    <header class="border-b border-line">
-      <div class:list={['container-page grid gap-8 py-12 lg:py-16', img && 'lg:grid-cols-[1.05fr_1fr] lg:items-center']}>
-        <div>
-          <nav aria-label="경로" class="text-xs text-faint">
-            <a href="/projects/" class="hover:text-accent">프로젝트</a>
-            <span aria-hidden="true"> / </span>
-            <span>Case Study</span>
-          </nav>
-          <h1 class="mt-4 text-3xl leading-tight font-extrabold text-fg sm:text-4xl">{p.title}</h1>
-          <p class="mt-3 max-w-3xl text-base leading-relaxed text-muted sm:text-lg">{entry.data.subtitle}</p>
-          <dl class="mt-6 grid grid-cols-2 gap-x-6 gap-y-3 text-sm sm:grid-cols-3">
-            <div>
-              <dt class="text-xs text-faint">구분</dt>
-              <dd class="mt-0.5 text-fg">{web.role_label}</dd>
-            </div>
-            <div>
-              <dt class="text-xs text-faint">상태</dt>
-              <dd class="mt-0.5 text-fg">{entry.data.status}</dd>
-            </div>
-            {
-              period && (
-                <div>
-                  <dt class="text-xs text-faint">기간</dt>
-                  <dd class="mt-0.5 text-fg">{period}</dd>
-                </div>
-              )
-            }
-          </dl>
-          <ul class="mt-5 flex flex-wrap gap-1.5" aria-label="주요 기술">
-            {(p.technologies ?? web.tags).slice(0, 8).map((t) => <li class="tag">{t}</li>)}
-          </ul>
+    <!-- Hero: 대형 타이틀 + 라벨/값 행 + 전폭 실제 화면 (Reference A/C) -->
+    <header>
+      <div class="container-page pt-12 pb-10 lg:pt-20">
+        <nav aria-label="경로" class="label-col text-faint">
+          <a href="/projects/" class="hover:text-fg">프로젝트</a>
+          <span aria-hidden="true"> / </span>
+          <span>Case Study</span>
+        </nav>
+        <h1 class="mt-6 max-w-4xl text-[clamp(2.2rem,6vw,4.5rem)] leading-[1.02] font-bold tracking-tight text-fg">{p.title}</h1>
+        <p class="mt-5 max-w-3xl text-lg leading-relaxed text-muted">{entry.data.subtitle}</p>
+        <dl class:list={['mt-10 grid border-y border-line', period ? 'sm:grid-cols-3' : 'sm:grid-cols-2']}>
+          <div class="border-b border-line py-4 sm:border-r sm:border-b-0 sm:pr-6">
+            <dt class="label-col text-faint">Role</dt>
+            <dd class="mt-1 text-sm text-fg">{web.role_label}</dd>
+          </div>
+          <div class="border-b border-line py-4 sm:border-r sm:border-b-0 sm:px-6">
+            <dt class="label-col text-faint">Status</dt>
+            <dd class="mt-1 text-sm text-fg">{entry.data.status}</dd>
+          </div>
           {
-            gh && (
-              <a href={gh} class="btn-ghost mt-6" rel="noopener">
-                GitHub 저장소
-              </a>
+            period && (
+              <div class="py-4 sm:pl-6">
+                <dt class="label-col text-faint">Period</dt>
+                <dd class="mt-1 text-sm text-fg">{period}</dd>
+              </div>
             )
           }
-        </div>
+        </dl>
+        <ul class="mt-5 flex flex-wrap gap-1.5" aria-label="주요 기술">
+          {(p.technologies ?? web.tags).slice(0, 8).map((t) => <li class="tag">{t}</li>)}
+        </ul>
         {
-          img && (
-            <div class="overflow-hidden rounded-lg border border-line">
-              <Image src={img.src} alt={img.alt} widths={[640, 1000]} sizes="(min-width: 1024px) 560px, 100vw" class="w-full" loading="eager" fetchpriority="high" />
-            </div>
+          gh && (
+            <p class="mt-6">
+              <a href={gh} class="link-arrow" rel="noopener">GitHub 저장소 <span aria-hidden="true">→</span></a>
+            </p>
           )
         }
       </div>
+      {
+        img && (
+          <div class="container-page pb-14">
+            <div class="overflow-hidden border border-line bg-surface">
+              <Image src={img.src} alt={img.alt} widths={[800, 1200]} sizes="(min-width: 1152px) 1088px, 100vw" class="w-full" loading="eager" fetchpriority="high" />
+            </div>
+          </div>
+        )
+      }
     </header>
 
     <div class="container-page grid gap-10 lg:grid-cols-[13rem_minmax(0,1fr)]">
@@ -99,9 +99,9 @@ const description = `${web.problem}. ${(p.technologies ?? web.tags).slice(0, 4).
       </aside>
 
       <div class="min-w-0 max-w-4xl">
-        <div class="mt-10 rounded-lg border border-line bg-surface p-5">
-          <p class="text-xs font-semibold text-faint">핵심 질문</p>
-          <p class="mt-1 text-base leading-relaxed font-semibold text-fg">{entry.data.question}</p>
+        <div class="mt-10 border-t border-fg pt-6">
+          <p class="label-col text-faint">Key Question</p>
+          <p class="mt-3 font-display text-2xl leading-snug font-bold text-fg sm:text-3xl">{entry.data.question}</p>
           {entry.data.disclaimer && <p class="mt-3 text-xs leading-relaxed text-muted">{entry.data.disclaimer}</p>}
           {entry.data.notice && <p class="mt-3 text-xs leading-relaxed text-warn">{entry.data.notice}</p>}
         </div>

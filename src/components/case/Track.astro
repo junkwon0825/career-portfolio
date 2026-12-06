@@ -1,0 +1,34 @@
+---
+/**
+ * 편집형 단계 트랙: 점 + 가는 선 + 라벨. 데스크톱은 가로, 모바일은 세로.
+ * 박스 없이 흐름만 보여준다 (Case Study의 Architecture/Pipeline용).
+ */
+export interface Step {
+  label: string;
+  sub?: string;
+  hot?: boolean;
+}
+interface Props {
+  steps: Step[];
+  title?: string;
+}
+const { steps, title } = Astro.props;
+---
+
+<figure class="not-prose my-10">
+  {title && <figcaption class="label-col text-faint">{title}</figcaption>}
+  <ol class="mt-6 md:grid md:grid-flow-col md:auto-cols-fr md:gap-x-6">
+    {
+      steps.map((s, i) => (
+        <li class="relative pb-7 pl-8 last:pb-0 md:pb-0 md:pl-0 md:pt-9">
+          {i < steps.length - 1 && (
+            <span aria-hidden="true" class="absolute top-4 bottom-0 left-[6px] w-px bg-faint/50 md:top-[7px] md:right-[-1.5rem] md:bottom-auto md:left-[7px] md:h-px md:w-auto" />
+          )}
+          <span aria-hidden="true" class:list={['absolute top-[5px] left-0 h-3.5 w-3.5 rounded-full md:top-0', s.hot ? 'bg-accent' : 'bg-fg']} />
+          <p class:list={['text-[15px] leading-snug font-bold', s.hot ? 'text-accent' : 'text-fg']}>{s.label}</p>
+          {s.sub && <p class="mt-1 text-xs leading-relaxed text-muted [overflow-wrap:normal]">{s.sub}</p>}
+        </li>
+      ))
+    }
+  </ol>
+</figure>

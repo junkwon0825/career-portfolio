@@ -1,0 +1,32 @@
+---
+/** 실패 분석 흐름: 가설 → 관측 → 기각/확정 → 원인. 각 단계에 실제 측정 근거만 넣는다. */
+export interface Stage {
+  kind: 'hypothesis' | 'evidence' | 'rejected' | 'measure' | 'cause';
+  title: string;
+  body?: string;
+}
+interface Props {
+  title: string;
+  stages: Stage[];
+}
+const { title, stages } = Astro.props;
+const label = { hypothesis: 'Initial hypothesis', evidence: 'Observation', rejected: 'Rejected', measure: 'Measurement', cause: 'Root cause' } as const;
+---
+
+<figure class="not-prose my-12">
+  <figcaption class="label-col text-faint">{title}</figcaption>
+  <ol class="mt-6 border-t border-fg">
+    {
+      stages.map((s, i) => (
+        <li class="grid grid-cols-[3rem_minmax(0,1fr)] gap-x-4 border-b border-line py-5 sm:grid-cols-[4rem_12rem_minmax(0,1fr)] sm:gap-x-8">
+          <span class:list={['font-display text-2xl font-bold sm:text-4xl', s.kind === 'cause' ? 'text-accent' : s.kind === 'rejected' ? 'text-warn' : 'text-faint']}>{String(i + 1).padStart(2, '0')}</span>
+          <span class="font-mono text-[11px] tracking-[0.12em] text-faint uppercase sm:pt-2.5">{label[s.kind]}</span>
+          <div class="col-span-2 sm:col-span-1">
+            <p class:list={['text-xl leading-snug font-bold sm:text-2xl', s.kind === 'rejected' ? 'text-muted line-through decoration-warn/70' : s.kind === 'cause' ? 'text-accent' : 'text-fg']}>{s.title}</p>
+            {s.body && <p class="mt-1.5 max-w-xl text-sm leading-relaxed text-muted [overflow-wrap:normal]">{s.body}</p>}
+          </div>
+        </li>
+      ))
+    }
+  </ol>
+</figure>

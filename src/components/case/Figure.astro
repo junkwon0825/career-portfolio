@@ -11,9 +11,9 @@ interface Props {
 const { src, alt, caption, source, sourceHref } = Astro.props;
 ---
 
-<figure class="not-prose my-6 overflow-hidden rounded-lg border border-line bg-surface">
-  <Image src={src} alt={alt} widths={[640, 1000, 1400]} sizes="(min-width: 1024px) 860px, 100vw" class="w-full bg-white" />
-  <figcaption class="flex flex-wrap items-baseline justify-between gap-2 border-t border-line px-4 py-3 text-xs text-muted">
+<figure class="not-prose my-8">
+  <Image src={src} alt={alt} widths={[640, 1000, 1400]} sizes="(min-width: 1024px) 860px, 100vw" class="w-full border border-line bg-white" />
+  <figcaption class="mt-3 flex flex-wrap items-baseline justify-between gap-2 text-xs text-muted">
     <span>{caption}</span>
     {
       source && (

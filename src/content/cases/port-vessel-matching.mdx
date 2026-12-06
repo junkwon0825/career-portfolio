@@ -1,0 +1,88 @@
+---
+project: port-vessel-matching
+subtitle: 표기가 다르고 값이 빠진 항만 입출항 기록을 78,595척 선박 카탈로그의 vessel_id 하나에 연결하는 2단계 검색 시스템. 3인 팀 프로젝트이며, 후보 검색과 모델링 실험, 검증에 참여했습니다.
+status: 완료 · 2026 항만 문제해결을 위한 AI 기술 공모전
+question: 한글·영문 표기 차이, 철자 변형, 동명 선박, 톤수 오차와 결측이 섞인 기록에서 정확한 선박 하나를 어떻게 찾을 수 있는가?
+disclaimer: 아래 수치는 선박 ID가 겹치지 않게 나눈 Local Holdout Validation(검증 2,470행)의 결과이며, 대회 리더보드 점수나 운영 성능이 아닙니다. 팀 결과입니다.
+related: [council-minutes-ai, lane-segmentation]
+---
+
+import Track from '../../components/case/Track.astro';
+import StatRow from '../../components/case/StatRow.astro';
+import Funnel from '../../components/case/Funnel.astro';
+import ProjectMetrics from '../../components/case/ProjectMetrics.astro';
+import ProjectRole from '../../components/case/ProjectRole.astro';
+
+export const REPO = 'https://github.com/junkwon0825/port-vessel-matching-ai';
+
+## 01. 개요
+
+해양수산부가 주최하고 데이콘이 운영한 2026 항만 문제해결을 위한 AI 기술 공모전에 3인 팀으로 참가했습니다. 불완전한 항만 입출항 기록 한 행을 선박 카탈로그의 `vessel_id` 하나에 연결하는 문제입니다. 처음 접한 Entity Matching 문제를 기능 단위로 나눠 팀원과 함께 구현했습니다.
+
+<StatRow
+  title="Local Holdout Validation · 선박 ID 비중복"
+  items={[
+    { value: '78,595', label: 'Vessels', note: '선박 카탈로그 규모' },
+    { value: '0.9951', label: 'Candidate Recall@600', note: '후보 600개 안에 정답이 있는 비율', hot: true },
+    { value: '0.8870', label: 'Top-1 Accuracy', note: '순위 1위가 정답인 비율' },
+    { value: '0.6811', label: 'Weighted Score', note: '0.7×한글 + 0.3×비한글 (로컬 계산)' },
+  ]}
+/>
+
+## 02. 문제
+
+기록에는 한글과 영문 표기가 섞여 있고, 철자가 변형되고, 이름이 같은 다른 선박이 있으며, 톤수에 오차가 있거나 값이 비어 있습니다. 카탈로그 전체를 정교한 모델로 비교하면 느리고, 단순한 문자열 일치로는 변형을 놓칩니다. 그래서 먼저 가능한 후보를 넓게 모으고, 그 후보 안에서 정확히 고르는 2단계로 나눴습니다.
+
+## 03. 내 역할
+
+<ProjectRole slug="port-vessel-matching" />
+
+Retrieval–Feature–Ranking 파이프라인은 팀원과 나눠 구현했고, 아래 전체 범위를 제 단독 성과로 표현하지 않습니다.
+
+## 04. 아키텍처
+
+<Track
+  title="Pipeline"
+  steps={[
+    { label: 'Incomplete Record', sub: '표기 차이 · 철자 변형 · 결측이 있는 입출항 기록 1행' },
+    { label: 'Candidate Retrieval', sub: 'Character TF-IDF로 후보 600개' },
+    { label: 'Pair Features', sub: '기록–후보 쌍마다 40개 feature' },
+    { label: 'LightGBM LambdaRank', sub: '한글 기록은 순위 학습, 비한글은 검색 1순위', hot: true },
+    { label: 'Vessel Match', sub: 'vessel_id 하나' },
+  ]}
+/>
+
+<Funnel
+  stages={[
+    { label: 'Vessel Catalog', value: '78,595', note: '비교 대상 전체' },
+    { label: 'Candidate Retrieval', value: '600', note: 'Char TF-IDF 후보. 이 안에 정답이 있는 비율 Recall@600 0.9951' },
+    { label: 'Pair Features', value: '40', note: '후보 한 쌍마다 계산한 feature 수' },
+    { label: 'Vessel Match', value: '1', note: 'Top-1 Accuracy 0.8870 (Local Holdout)' },
+  ]}
+  caption="단계가 좁혀지는 개념도입니다. 막대 길이는 값에 비례하지 않습니다."
+/>
+
+## 05. 실험과 결정
+
+- **선박 단위 holdout** — 같은 선박이 학습과 검증에 함께 들어가면 점수가 부풀려지므로, 랜덤 분할 대신 선박 ID가 겹치지 않게 나눴습니다.
+- **Language Hybrid** — 언어별로 강한 방법이 달라 한글 기록과 비한글 기록에 다른 전략을 썼습니다. 한글은 LambdaRank, 비한글은 검색 1순위를 그대로 씁니다.
+- **함께 다룬 실험** — 후보 수에 따른 Recall 변화, 언어별 전략 비교, Hard Negative Mining, 인터넷이 막힌 평가 서버를 위한 단일 추론 스크립트.
+
+## 06. 실패 분석
+
+한글 기록의 Top-1 정확도는 0.5785로 남은 과제입니다(Local Holdout). 전체 Top-1 0.8870은 한글·비한글 두 집단이 섞인 값이어서 한글 기록의 약점을 가립니다.
+
+## 07. 결과
+
+<ProjectMetrics slug="port-vessel-matching" />
+
+모든 값은 선박 ID가 겹치지 않는 Local Holdout Validation(검증 2,470행) 기준이며 대회 리더보드 점수가 아닙니다.
+
+## 08. 배운 것
+
+좋은 모델보다 누수 없는 검증 구조와 문제 정의가 먼저였습니다. 후보를 넓게 모으는 단계(Recall)와 정확히 고르는 단계(Top-1)를 따로 재면서 어느 단계가 병목인지 구분할 수 있었습니다. 평균 점수 하나로는 한글 기록의 약점이 보이지 않아 언어별로 나눠 확인했습니다.
+
+## 근거 자료
+
+- [GitHub 저장소](https://github.com/junkwon0825/port-vessel-matching-ai) · [실험 보고서 (EXPERIMENTS.md)](https://github.com/junkwon0825/port-vessel-matching-ai/blob/main/docs/EXPERIMENTS.md)
+- [발표 자료 (PDF)](https://github.com/junkwon0825/port-vessel-matching-ai/blob/main/presentation/Port_Vessel_Matching_AI_Portfolio.pdf)

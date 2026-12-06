@@ -23,7 +23,7 @@ const ldJson = jsonLd ? JSON.stringify(jsonLd).replace(/</g, '\\u003c') : undefi
 ---
 
 <!doctype html>
-<html lang="ko" data-theme="dark">
+<html lang="ko" data-theme="light">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -35,7 +35,7 @@ const ldJson = jsonLd ? JSON.stringify(jsonLd).replace(/</g, '\\u003c') : undefi
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="icon" href="/favicon.ico" sizes="32x32" />
     <link rel="sitemap" href="/sitemap-index.xml" />
-    <meta name="theme-color" content="#0b0e12" />
+    <meta name="theme-color" content="#f5f4f0" />
 
     <meta property="og:type" content={ogType} />
     <meta property="og:locale" content="ko_KR" />
@@ -46,7 +46,7 @@ const ldJson = jsonLd ? JSON.stringify(jsonLd).replace(/</g, '\\u003c') : undefi
     <meta property="og:image" content={ogImage} />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
-    <meta property="og:image:alt" content="KWON JUN · Mobility AI · Physical AI Engineer" />
+    <meta property="og:image:alt" content={`KWON JUN · ${SITE.identity}`} />
     <meta name="twitter:card" content="summary_large_image" />
     {
       article && (
@@ -63,13 +63,13 @@ const ldJson = jsonLd ? JSON.stringify(jsonLd).replace(/</g, '\\u003c') : undefi
     {ldJson && <script type="application/ld+json" set:html={ldJson} />}
 
     <script is:inline>
-      // 기본은 다크. 사용자가 직접 고른 테마만 첫 페인트 전에 적용 (깜빡임 방지)
+      // 첫 방문은 라이트. 사용자가 직접 고른 테마만 첫 페인트 전에 복원한다.
       (() => {
         let saved = null;
         try {
           saved = localStorage.getItem('theme');
         } catch {}
-        document.documentElement.dataset.theme = saved === 'light' ? 'light' : 'dark';
+        document.documentElement.dataset.theme = saved === 'dark' ? 'dark' : 'light';
       })();
     </script>
   </head>

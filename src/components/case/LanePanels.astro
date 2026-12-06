@@ -1,0 +1,47 @@
+---
+/** Lane Segmentation: Input / Ground Truth / Prediction / Failure Case. 실제 결과 이미지만 쓴다. */
+import { Image } from 'astro:assets';
+import type { ImageMetadata } from 'astro';
+interface Panel {
+  src: ImageMetadata;
+  alt: string;
+}
+interface Props {
+  input: Panel;
+  gt: Panel;
+  pred: Panel;
+  fail: Panel;
+  caption: string;
+  failCaption: string;
+  sourceHref?: string;
+}
+const { input, gt, pred, fail, caption, failCaption, sourceHref } = Astro.props;
+---
+
+<figure class="not-prose my-10">
+  <div class="grid gap-x-5 gap-y-6 md:grid-cols-12">
+    <div class="md:col-span-8">
+      <p class="label-col mb-2 text-accent">Input</p>
+      <Image src={input.src} alt={input.alt} widths={[640, 1000]} sizes="(min-width: 1024px) 560px, 100vw" class="w-full border border-line" />
+    </div>
+    <div class="grid grid-cols-2 gap-x-5 gap-y-6 md:col-span-4 md:grid-cols-1">
+      <div>
+        <p class="label-col mb-2 text-accent">Ground Truth</p>
+        <Image src={gt.src} alt={gt.alt} widths={[480, 800]} sizes="(min-width: 768px) 400px, 50vw" class="w-full border border-line" />
+      </div>
+      <div>
+        <p class="label-col mb-2 text-accent">Prediction</p>
+        <Image src={pred.src} alt={pred.alt} widths={[480, 800]} sizes="(min-width: 768px) 400px, 50vw" class="w-full border border-line" />
+      </div>
+    </div>
+    <div class="md:col-span-12">
+      <p class="label-col mb-2 text-warn">Failure Case</p>
+      <Image src={fail.src} alt={fail.alt} widths={[640, 1000, 1400]} sizes="(min-width: 1024px) 860px, 100vw" class="w-full border border-line" />
+      <p class="mt-2 text-xs text-muted">{failCaption}</p>
+    </div>
+  </div>
+  <figcaption class="mt-5 flex flex-wrap items-baseline justify-between gap-2 border-t border-line pt-3 text-xs text-muted">
+    <span>{caption}</span>
+    {sourceHref && <a href={sourceHref} class="text-faint underline hover:text-accent" rel="noopener">출처 · results/predictions</a>}
+  </figcaption>
+</figure>

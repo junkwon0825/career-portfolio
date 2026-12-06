@@ -1,3 +1,5 @@
+# MANUAL OVERRIDE 2026-12-06 — sync to career.evidence.yaml before next npm run data
+# 원본(비공개 career.evidence.yaml)이 이 PC에 없어 공개 파일을 직접 수정했다. build-public-data.mjs 는 이 마커가 있으면 --force 없이 덮어쓰지 않는다.
 # 자동 생성 파일 — 직접 수정하지 마세요.
 # 원본: 비공개 career.evidence.yaml (scripts/build-public-data.mjs 로 투영)
 # 내부 검증 메타데이터는 포함되지 않습니다.
@@ -5,25 +7,31 @@
 profile:
   name_ko: 권준
   name_en: KWON JUN
-  identity: Mobility AI · Physical AI Engineer
-  tagline: Perception → Reasoning → Control → Real World
+  identity: Computer Vision / Perception AI Engineer
+  tagline: Perception → Edge Inference → Control
   philosophy: |-
     자동차 제어에서 AI를 시작했습니다.
-    지금은 시뮬레이션과 Edge AI에서 만든 인지–판단–제어 시스템을 실제 Physical System으로 확장하고 있습니다.
+    카메라 인지 결과가 제어에 도달하는 시점까지 측정하고, 근거가 없는 성능은 주장하지 않습니다.
   summary: |-
-    자동차 시스템을 기반으로 Computer Vision, AI Agent, Edge AI를 연결해 왔습니다.
-    모델 성능 자체뿐 아니라, 그 결과가 실제 시스템 안에서 어떻게 검증되고 동작하는지에 관심이 있습니다.
+    Object Detection과 Segmentation을 제어 폐루프에 연결하고, 모델 점수뿐 아니라 실패 장면과 결과가 제어에 도달하는 Data Age를 함께 분석해 왔습니다.
+    PyTorch·OpenCV 기반 Vision 모델을 Furiosa RNGD에 포팅해 동일 입력의 GPU–NPU 출력과 BF16/W8 지연을 비교합니다.
+    평가 조건과 한계를 기록하고, 근거가 없는 성능은 주장하지 않습니다.
   github: https://github.com/junkwon0825
   education:
     school: 국민대학교
     major: 자동차IT융합전공
-    status: 4학년 재학 (학사과정)
-    resume_label_ko: 국민대학교 자동차IT융합전공 | 학사과정
-    resume_label_en: B.S. Candidate, Automotive IT Convergence
+    status: 2027.02 졸업예정
+    resume_label_ko: 국민대학교 자동차IT융합전공 | 학사 · 2027.02 졸업예정
+    resume_label_en: B.S. (expected Feb 2027), Automotive IT Convergence
+    detail: 학사 · 지원 구분 신입 · 차량 동역학·제어, 차량 네트워크, 자율주행·ADAS 관련 과목
   training:
-    - name: Furiosa AI Agent School
+    - name: Furiosa AI Agent School — AI Agent 전문과정
       period: 2026.08 – 2026.12
       hours: 640
+      detail: Transformer·LLM, Embedding·Vector DB·RAG, Tool Calling·LangGraph·MCP, Furiosa RNGD NPU compile·inference와 모델 포팅
+    - name: AI·딥러닝 및 제조 과정
+      period: 추가 수료
+      detail: Coursera Deep Learning·Neural Networks and PyTorch, Google AI Essentials, 전기차 배터리 공정 실무 특화과정
 projects:
   - slug: carla-npu-autonomous-driving
     tier: flagship
@@ -55,12 +63,8 @@ projects:
       - PyTorch
       - CARLA 0.9.16
       - Furiosa RNGD
-      - furiosa-torch
-      - CUDA Graph
       - YOLO26n
       - U-Net
-      - Kalman Filter
-      - SSH
     implementation:
       - Conv+BN folding, ConvTranspose → 1×1 conv+PixelShuffle 등 CPU 동일성 검증된 rewrite 6종
       - 다중 모델 NPU 서버 (탐지 furiosa:0 + 차선 furiosa:1), Mode D request coalescing
@@ -160,7 +164,7 @@ projects:
     period: '2026'
     project_type: team_competition
     competition: 2026 DATA·AI 분석 경진대회 (주관 KISTI, 정책지정 문제 국회도서관)
-    team_size: 6
+    team_size: 5
     leadership_role: 팀장 (Project Lead)
     status: completed
     summary: 광역 지방의회 회의록에서 정책 이슈를 찾아 최초 관측 시점, 타 의회 후속 논의, 향후 흐름을 원문 근거와 함께 제시하는 로컬 AI 시스템.
@@ -169,7 +173,7 @@ projects:
       - 팀장으로 프로젝트 방향 설정, 역할 분담, 팀 결과 통합
       - Embedding–Vector Search–Clustering 영역 기술 의사결정 및 구현
       - 한국어 Embedding 후보 비교·선정 (Arctic vs KURE)
-      - 438,708개 청크 대규모 임베딩 (1,024-dim, RTX 4060 Laptop, 약 39.2 chunks/s)
+      - 대규모 청크 임베딩
       - FAISS 의미 검색 구축, ChromaDB·pgvector 비교
       - 검색 기반 유사 발언 탐색, Union-Find 군집화, threshold sweep으로 과병합 분석
       - 로컬 LLM 후보 비교, LLM이 근거만 설명하도록 역할 제한
@@ -241,7 +245,7 @@ projects:
         - Vector Search
         - Local LLM
       problem: 외부 API 없이 205만 행 규모의 지방의회 회의록에서 정책 이슈와 원문 근거를 찾는 로컬 AI 시스템
-      role_label: 6인 팀 · Project Lead
+      role_label: 5인 팀 · Project Lead
       short_title: 의정 이슈 레이더
       resume:
         order: 2
@@ -256,7 +260,7 @@ projects:
         scope: Embedding Model Selection
   - slug: ai-agent-dev-environment
     tier: flagship
-    order: 3
+    order: 7
     title: AI Agent Development Environment
     category:
       - ai_agent
@@ -323,23 +327,24 @@ projects:
     metrics: []
   - slug: lka-control
     tier: strong
-    order: 4
+    order: 5
     title: LKA Control — Dual PID & Stateflow
     category:
       - automotive
       - control
-    project_type: university_team
+    project_type: graduation_team
     team_size: 3
     leadership_role: LKA 제어 시스템 구현 주도
     status: completed
     summary: >-
       MATLAB/Simulink·Stateflow로 차선 중앙 유지 제어 시스템을 구현하고, 직선·S-Curve·좌우회전·U-Turn 시나리오에서 Lateral Offset과 Yaw Error를 검증한 3인
-      팀 프로젝트.
+      팀 졸업프로젝트.
     problem: 차량이 차선 중앙을 유지하도록 Lateral Offset과 Relative Yaw Angle을 동시에 줄인다.
     my_role:
       - MATLAB/Simulink 기반 LKA 제어 시스템 구현 주도
       - 수업에서 제공된 Bicycle Model 기반 차량 모델과 ESP 일부 위에 Lateral·Yaw Dual PID와 Stateflow gain scheduling 구성
       - 주행 시나리오별 제어 응답 검증
+      - 이후 Raspberry Pi 5 미니카에 OpenCV 차선 중심 편차 기반 조향 구현 (2025.08–09)
     architecture: Driving Scenario → Lane Sensor → Error Calculator → Lateral PID + Yaw PID → Steering → Vehicle Model
     technologies:
       - MATLAB
@@ -355,18 +360,18 @@ projects:
     metrics:
       - name: Lateral Offset 범위
         value: +10.67 / −13.64 cm
-        scope: simulation
+        scope: simulink_simulation
         owner: team
       - name: Yaw Error 범위
         value: +5.53 / −4.64°
-        scope: simulation
+        scope: simulink_simulation
         owner: team
     metric_scope: 시뮬레이션 팀 결과
     github: https://github.com/junkwon0825/Project_First_Job/tree/main/05_LKAS_Project
     related:
       reconstruction: https://github.com/junkwon0825/Autonomous-Driving/tree/main/lkas-control-mini-car
       reconstruction_note: >-
-        2026년 MATLAB 재구성 (선형 Dynamic Bicycle Model, 이산 PID, anti-windup, 7개 시나리오, 자동 검사). Simulink/Stateflow 미포함. 원본 수치와
+        2026년 MATLAB 재구성 (선형 Dynamic Bicycle Model, 이산 PID, anti-windup, 시나리오, 자동 검사). Simulink/Stateflow 미포함. 원본 수치와
         섞지 않음.
     web:
       featured: 4
@@ -378,12 +383,12 @@ projects:
         - PID
         - Bicycle Model
       problem: Lateral Offset과 Yaw Error를 함께 줄이는 차선 유지 제어기
-      role_label: 학부 3인 팀 · 구현 주도
+      role_label: 3인 팀 졸업프로젝트 · 구현 주도
       short_title: LKA Control
       resume:
         order: 4
         problem: Lateral Offset과 Yaw Error를 함께 줄이는 차선 유지 제어
-        role: 구현 주도. 수업에서 제공된 차량 모델 위에 Lateral·Yaw Dual PID와 Stateflow 속도별 gain scheduling 구성
+        role: 3인 팀 졸업프로젝트 구현 주도. 수업에서 제공된 차량 모델 위에 Lateral·Yaw Dual PID와 Stateflow 속도별 gain scheduling 구성. 이후 Raspberry Pi 5 미니카에 OpenCV 차선 중심 편차 기반 조향 구현(2025.08–09)
         result: >-
           직선·S-Curve·좌우회전·U-Turn 시나리오에서 Lateral Offset +10.67 / −13.64 cm, Yaw Error +5.53 / −4.64° (Simulink 시뮬레이션, 팀
           결과)
@@ -394,7 +399,7 @@ projects:
       image: lka-original-scope
   - slug: lane-segmentation
     tier: strong
-    order: 5
+    order: 4
     title: Lane Segmentation (Kaggle)
     category:
       - computer_vision
@@ -403,7 +408,7 @@ projects:
     project_type: course_competition
     status: completed
     summary: PyTorch U-Net 기반 차선 Binary Semantic Segmentation. 이후 학습·추론 파이프라인을 다시 정리해 성능 개선.
-    problem: 1280×720 주행 영상에서 차선 픽셀을 분할한다 (lane foreground 약 4.28%).
+    problem: 주행 영상에서 차선 픽셀을 분할한다 (lane foreground 약 4.28%).
     my_role:
       - U-Net 구현, 학습·검증 파이프라인 구성
       - '2026 개선 버전: 날짜 그룹 holdout, Kaggle RLE 제출 형식 검증, 시각화'
@@ -417,17 +422,11 @@ projects:
         value: '0.69166'
         scope: competition_public
         setting: 256×512, BCE+Dice, Flip TTA, Early Stopping
-      - name: Kaggle Private (원본)
-        value: '0.69043'
-        scope: competition_private
       - name: Kaggle Public (개선, 종료 후 제출)
         value: '0.75676'
         scope: post_deadline_submission
         setting: 288×512, BCE, AdamW, 날짜 그룹 holdout
-      - name: Kaggle Private (개선, 종료 후 제출)
-        value: '0.75864'
-        scope: post_deadline_submission
-    metric_scope: 두 수치는 별개 제출. 0.75676은 대회 종료(2025-06-22) 후 제출
+    metric_scope: 두 수치는 별개 제출. 0.75676은 대회 종료 후 제출
     failures:
       - 일부 프레임 Dice 0.144 수준 실패 (results/predictions/failure_*)
     decisions:
@@ -441,11 +440,11 @@ projects:
         - U-Net
         - Semantic Segmentation
       problem: 주행 영상에서 픽셀의 4.28%뿐인 차선을 분할
-      role_label: 자동차 인공지능 수업 · Kaggle
+      role_label: 개인 · 자동차 인공지능 수업 · Kaggle
       short_title: Lane Segmentation
       resume:
         order: 5
-        problem: 1280×720 주행 영상에서 픽셀의 4.28%뿐인 차선 분할
+        problem: 주행 영상에서 픽셀의 4.28%뿐인 차선 분할
         role: U-Net 학습·검증 파이프라인 구현. 2026년 mask 이진화, 날짜 그룹 holdout, 제출 형식 검증을 넣어 다시 구현
         result: Kaggle Public 0.69166(원본) → 0.75676(재구현, 대회 종료 후 제출). 서로 다른 실험이라 차이의 원인은 분리하지 않음
       highlight:
@@ -455,7 +454,7 @@ projects:
       image: lane-overlay
   - slug: port-vessel-matching
     tier: strong
-    order: 6
+    order: 3
     title: Port Vessel Matching AI
     category:
       - retrieval
@@ -495,8 +494,8 @@ projects:
       - name: Top-1 Accuracy
         value: '0.8870'
         scope: local_holdout
-      - name: 한글 / 비한글 Accuracy
-        value: 0.5785 / 0.9206
+      - name: 한글 기록 Top-1 Accuracy
+        value: '0.5785'
         scope: local_holdout
       - name: Local Weighted Score (0.7×한글 + 0.3×비한글)
         value: '0.6811'
@@ -526,94 +525,106 @@ projects:
         order: 6
         problem: 표기 차이·결측이 있는 항만 입출항 기록을 78,595척 선박 카탈로그의 vessel_id와 연결
         role: Retrieval–Feature–Ranking 파이프라인을 팀원과 나눠 구현, 후보 검색·모델링 실험과 검증 참여
-        result: 선박 ID가 겹치지 않는 Local Holdout에서 Candidate Recall@600 0.9951, Top-1 Accuracy 0.8870. 한글 기록 정확도 0.5785는 남은 과제
+        result: 선박 ID가 겹치지 않는 Local Holdout(팀 결과, 대회 리더보드 점수 아님)에서 Candidate Recall@600 0.9951, Top-1 Accuracy 0.8870. 한글 기록 정확도 0.5785는 남은 과제
       highlight:
         value: '0.9951'
         label: Candidate Recall@600
-        scope: Local Holdout Validation
+        scope: Local Holdout Validation · 팀 결과
   - slug: mini-car
-    tier: strong
-    order: 7
-    title: Vision-based Mini Car
+    tier: supporting
+    order: 8
+    title: Simulation → Real Mini Car (LKA 후속)
     category:
       - embedded
       - physical_system
       - computer_vision
+    period: 2025.08 – 2025.09
     status: completed
-    summary: Raspberry Pi 5와 카메라로 차선을 실시간 인식하고, 차선 중심 편차로 좌·우 모터 속도를 PWM으로 조절해 라인을 따라 주행하는 소형 차량.
-    problem: 카메라 영상만으로 소형 차량이 차선을 따라 주행하게 한다.
-    architecture: Picamera2 → Gray/Blur → Canny Edge → 좌·우 차선 중심 → 편차 정규화·deadband → PWM 차등 → DC Motor
+    summary: LKA 졸업프로젝트 이후 Raspberry Pi 5 기반으로 차선을 실시간 인식하고 라인을 따라 주행하도록 구현.
+    problem: 카메라 영상으로 차선 중심 편차를 계산해 실제 미니카가 라인을 따라 주행하게 한다.
+    architecture: Picamera2 → Gray/Blur → Canny Edge → 좌·우 차선 중심 → 편차 정규화·Deadband → PWM 속도 차등
     technologies:
       - Raspberry Pi 5
       - Picamera2
       - OpenCV
-      - Python
-      - PWM
-    decisions:
-      - Hailo-8L YOLO segmentation은 검토·환경 구성 단계까지. 최종 주행 경로는 Canny 기반
-    github: https://github.com/junkwon0825/Autonomous-Driving/blob/main/lkas-control-mini-car/docs/mini-car-project.md
+      - GPIO/PWM
+      - DC Motor
+      - Motor Driver
     web:
       group: automotive
       tags:
         - OpenCV
-        - Canny
         - Lane Detection
         - PWM
-      problem: 카메라 영상만으로 소형 차량이 차선을 따라 주행
-      role_label: 학부 · 실물 하드웨어
+      problem: 카메라 영상으로 소형 차량이 차선을 따라 주행
+      role_label: LKA 졸업프로젝트 후속 · 실물 하드웨어
       short_title: Mini Car
       outcome:
-        title: 카메라 기반 실시간 라인 주행
-        detail: Picamera2 → Canny Edge → 차선 중심 편차 → PWM 좌우 속도 차등
+        title: 실시간 인식 기반 라인 주행
+        detail: OpenCV 차선 경계 검출 → 중심선 계산 → steering 값 산출
       image: mini-car
     metrics: []
-    hardware:
-      - raspberry_pi
-      - camera_picamera2
-      - opencv_canny
-      - pwm_control
-      - motor_driver
-      - dc_motor_4wd
   - slug: smart-factory-npu
     tier: ongoing
-    order: 8
-    title: Smart Factory + NPU
+    order: 6
+    title: Physical AI Smart Factory — In Progress
     category:
       - physical_ai
       - robotics
       - edge_ai
-    period: 2026.11 –
+    period: 2026.11 – 2026.12
     project_type: training_team
     team_size: 5
     status: in_progress
-    summary: Unity 공장 환경에서 다수 AMR과 LLM Agent로 이상 상황에 대응하는 Physical AI 팀 프로젝트 (진행 중).
-    problem: 평상시 공장 상황은 GPU, 화재·누수 등 사건 대응은 NPU로 처리하는 구조 (계획)
+    summary: 5인 팀 프로젝트. 내 역할은 RSW Manufacturing ML 모델링이며 Unity·Central·Agent 통합은 팀 진행 중입니다. 현재 평가 완료·진행 중·최종 목표를 분리해 기록합니다.
+    problem: 공장 운영 AI는 모델 점수가 아니라 근거 평가와 사람 승인 구조 안에서 쓰일 수 있는지가 먼저 확인되어야 한다.
+    official_note: "문서상 명칭: 공장 운영 통합 플랫폼(팀 검토용 초안, 범위 미확정). 'Physical AI Smart Factory'는 설명용 제목입니다."
+    my_role:
+      - 'RSW Manufacturing ML 모델링 (개인 commit 12개, 2026-11-30 ~ 12-04): 이상탐지, RUL/생존위험, two-stage, Phase 2–4 평가'
     team_scope:
-      - Unity/Blender 공장 맵
-      - AMR
-      - 인지 모델
-      - LLM Agent
+      - 그룹 분할 · 누수 감사 · 사전 기준 · 봉인 test (Phase 5, 팀)
+      - D4 Stage-1 비상대응 baseline, MQTT intake, Central↔AI Agent contract/mock (팀)
+    states:
+      - label: CURRENT · EVALUATED
+        text: 개인은 이상탐지·RUL/생존위험·two-stage·Phase 2–4를 평가했습니다. 팀은 그룹 분할·누수 감사·사전 기준·봉인 test 후 채택 모델 0개(advisory_only)로 판정했습니다.
+      - label: IN PROGRESS
+        text: 팀의 D4 Stage-1 비상대응 baseline, MQTT intake, Central↔AI Agent contract/mock. 실제 Unity 송신·live E2E·fleet 제어는 미완료입니다.
+      - label: FINAL TARGET · PLANNED
+        text: 범위 미확정인 Unity 공장 디지털 트윈 + GPU/NPU AI + Central Agent + Autonomous Fleet (Perception → Reasoning → Action). 계획이며 구현 결과가 아닙니다.
+    agent_line: AI Advisory(RAG·Tool·SOP)는 권고만 하고, command는 planner·policy·사람 승인 뒤 Dispatcher가 생성합니다. AI의 Unity/MQTT 직접 제어는 금지이며 NPU Agent는 PLANNED입니다.
     technologies:
-      - Unity
-      - Furiosa RNGD
+      - Python
+      - LightGBM
+      - scikit-learn
+      - Unity simulation
+      - MQTT
+      - Central Agent contracts
+    github: null
     web:
       group: ongoing
       tags:
         - Physical AI
-        - Robotics
+        - RSW ML
         - Edge AI
-      problem: Unity 공장 환경의 다수 AMR과 LLM Agent로 이상 상황에 대응
-      role_label: Furiosa AI Agent School 5인 팀
-      short_title: Smart Factory + NPU
+      problem: 평가 완료(RSW ML)·진행 중·최종 목표를 분리한 팀 프로젝트
+      role_label: 5인 팀 · RSW ML 모델링
+      short_title: Smart Factory
+      resume:
+        order: 6
+        problem: 공장 운영 AI가 쓰이기 전에 필요한 평가 구조(RSW ML)와 Unity·Central·Agent 통합을 상태별로 구분
+        role: 5인 팀에서 RSW Manufacturing ML 모델링 담당(개인 commit 12개). Unity·Central·Agent 통합은 팀 진행 중
+        result: >-
+          CURRENT: 합성→공개 실측 평가, 팀 판정 채택 모델 0개(advisory_only). IN PROGRESS: D4 Stage-1 baseline·MQTT intake·Agent contract/mock.
+          FINAL TARGET(계획): Unity 공장 디지털 트윈 + GPU/NPU AI + Central Agent + Autonomous Fleet
       ongoing:
-        goal: 평상시 공장 상황은 GPU, 화재·누수 같은 사건 대응은 NPU에서 처리하는 구조 (계획)
-        current_role: 확정 전 (AMR 모듈 담당 검토 중)
-        stage: 주제 확정 후 Unity 공장 맵 개발 중
+        goal: 범위 미확정 Unity 공장 디지털 트윈 + GPU/NPU AI + Central Agent + Autonomous Fleet (최종 목표, 계획)
+        current_role: RSW Manufacturing ML 모델링
+        stage: RSW ML 평가 완료(채택 모델 0개) · Unity/Central/Agent 통합 진행 중
         planned_tech:
           - Unity
-          - Blender
-          - Furiosa RNGD
-          - LLM Agent
+          - Central Agent
+          - GPU/NPU AI
+          - Autonomous Fleet
     metrics: []
   - slug: automotive-software-engineering
     tier: supporting
@@ -627,105 +638,77 @@ projects:
     period: 2026.10 –
     summary: python-can 기반 송수신, DBC 디코딩, 다중 ECU(파워트레인·조향·배터리·바디) 시뮬레이션과 safety layer를 둔 차량 tool router
     github: https://github.com/junkwon0825/Autonomous-Driving/tree/main/01_can_basics
+
 skills:
-  - group: AI / ML
+  - group: Computer Vision
     items:
-      - name: Python
-        projects:
-          - carla-npu-autonomous-driving
-          - council-minutes-ai
-          - lane-segmentation
-          - port-vessel-matching
-      - name: PyTorch
-        projects:
-          - carla-npu-autonomous-driving
-          - council-minutes-ai
-          - lane-segmentation
-      - name: Computer Vision (Detection · Segmentation)
-        projects:
-          - carla-npu-autonomous-driving
-          - lane-segmentation
-      - name: Embedding · Vector Search
-        projects:
-          - council-minutes-ai
-      - name: Learning-to-Rank (LightGBM)
-        projects:
-          - port-vessel-matching
-      - name: Local LLM (Ollama)
-        projects:
-          - council-minutes-ai
-          - ai-agent-dev-environment
-  - group: Autonomous Driving / Control
+      - name: Object Detection
+        projects: [carla-npu-autonomous-driving]
+      - name: Semantic Segmentation
+        projects: [lane-segmentation, carla-npu-autonomous-driving]
+      - name: Lane Detection
+        projects: [lane-segmentation, carla-npu-autonomous-driving]
+      - name: Image Preprocessing
+        projects: [lane-segmentation]
+  - group: Models
     items:
-      - name: CARLA
-        projects:
-          - carla-npu-autonomous-driving
-      - name: AEB · TTC · Kalman Filter
-        projects:
-          - carla-npu-autonomous-driving
-      - name: MATLAB · Simulink · Stateflow
-        projects:
-          - lka-control
-      - name: PID Control
-        projects:
-          - lka-control
-      - name: Bicycle Model
-        projects:
-          - lka-control
-  - group: AI Agent
+      - name: YOLO26n
+        projects: [carla-npu-autonomous-driving]
+      - name: U-Net
+        projects: [lane-segmentation, carla-npu-autonomous-driving]
+      - name: LightGBM
+        projects: [port-vessel-matching]
+  - group: Evaluation
     items:
-      - name: LangGraph
-        projects:
-          - ai-agent-dev-environment
-      - name: Coding Agent (Codex · Kiro · Claude Code)
-        projects:
-          - ai-agent-dev-environment
-          - carla-npu-autonomous-driving
-      - name: MCP
-        projects:
-          - ai-agent-dev-environment
-      - name: Handoff · Review · Human Approval
-        projects:
-          - ai-agent-dev-environment
-  - group: Edge AI / NPU
+      - name: Precision
+        projects: [carla-npu-autonomous-driving, port-vessel-matching]
+      - name: Recall
+        projects: [carla-npu-autonomous-driving, port-vessel-matching]
+      - name: IoU
+        projects: [lane-segmentation, carla-npu-autonomous-driving]
+      - name: Dice
+        projects: [lane-segmentation]
+      - name: Model Evaluation
+        projects: [carla-npu-autonomous-driving, council-minutes-ai, port-vessel-matching, lane-segmentation]
+      - name: Failure Analysis
+        projects: [carla-npu-autonomous-driving, lane-segmentation]
+      - name: Error Case Analysis
+        projects: [lane-segmentation]
+  - group: Edge AI / Inference
     items:
       - name: Furiosa RNGD
-        projects:
-          - carla-npu-autonomous-driving
-      - name: NPU 모델 포팅 · Graph Rewrite
-        projects:
-          - carla-npu-autonomous-driving
-      - name: BF16 · W8 Quantization 평가
-        projects:
-          - carla-npu-autonomous-driving
-      - name: Latency · Data Age 측정
-        projects:
-          - carla-npu-autonomous-driving
-      - name: CUDA Graph
-        projects:
-          - carla-npu-autonomous-driving
-  - group: Engineering
+        projects: [carla-npu-autonomous-driving]
+      - name: Model Porting
+        projects: [carla-npu-autonomous-driving]
+      - name: Remote Inference
+        projects: [carla-npu-autonomous-driving]
+      - name: BF16 / W8 Evaluation
+        projects: [carla-npu-autonomous-driving]
+      - name: Latency / Data Age Analysis
+        projects: [carla-npu-autonomous-driving]
+  - group: Programming / Frameworks
     items:
-      - name: Git · Git worktree
-        projects:
-          - ai-agent-dev-environment
-      - name: GitHub Actions
-        projects:
-          - ai-agent-dev-environment
-      - name: pytest · Regression Test
-        projects:
-          - carla-npu-autonomous-driving
-          - ai-agent-dev-environment
-          - lane-segmentation
-      - name: Docker Compose
-        projects:
-          - council-minutes-ai
-      - name: PostgreSQL · pgvector
-        projects:
-          - council-minutes-ai
-      - name: SSH
-        projects:
-          - carla-npu-autonomous-driving
+      - name: Python
+        projects: [carla-npu-autonomous-driving, council-minutes-ai, lane-segmentation, port-vessel-matching]
+      - name: PyTorch
+        projects: [carla-npu-autonomous-driving, council-minutes-ai, lane-segmentation]
+      - name: OpenCV
+        projects: [carla-npu-autonomous-driving]
+      - name: scikit-learn
+        projects: [port-vessel-matching]
+  - group: Development
+    items:
+      - name: Git
+        projects: []
+      - name: Docker
+        projects: []
+      - name: pytest
+        projects: [carla-npu-autonomous-driving]
+      - name: Code Review
+        projects: []
+      - name: Regression Testing
+        projects: [carla-npu-autonomous-driving]
+
 other_experience:
   - title: Flitto HTML 검수
     period: 2025.08 – 2025.09
@@ -741,4 +724,29 @@ certifications:
   - 기업생산관리자 1급, 한국자격증협회 (2025.10)
 languages:
   - OPIc IM2 (2025.10)
-  - TOEIC 680 (2025.02)
+
+technical_experience:
+  - id: rngd
+    title: Furiosa RNGD NPU Inference / Serving Path
+    scope: 개인 · 오프라인/원격 공유 환경
+    lines:
+      - 고정 shape CNN 포팅에서 미지원 연산·shape 제약을 probe하고 graph rewrite·구조 변경을 CPU 기준과 비교 검증 (Model Porting)
+      - 동일 입력 GPU–NPU agreement, BF16/W8 bench, host preprocess·upload·NPU·D2H·decode와 Data Age를 분리 측정(Remote Inference)하고 CARLA closed-loop에 연동
+  - id: npu-study
+    title: Furiosa NPU Serving Study (학습 기록)
+    scope: 개인 · 학습·발표 기록 (재현하지 않은 과거 기록)
+    lines:
+      - RNGD 1장에서 공식 지원 목록에 없는 모델을 직접 compile해 서빙하는 두 방법(fxb + furiosa-llm, furiosa-opt + vLLM)을 학습하고 발표했습니다.
+      - 발표 자료에 Qwen3.8-27B-FP8 서빙 결과 화면이 있고, furiosa-opt 방식(Muse-Glimmer-30B-FP8)은 발표 시점에 compile 진행 중이었습니다. 별도 재현에서 비공식 모델 dry-run 2건은 실패했습니다(rope_scaling TypeError, 제한 모델 HF 401).
+      - 위 Inference / Serving Path 경험(CARLA 프로젝트의 모델 포팅·원격 추론·측정)과는 별개의 학습 기록입니다.
+  - id: paper
+    title: Technical Paper Study
+    scope: 개인 · 학습·발표·학습 코드 확인 (4주)
+    lines:
+      - Mask R-CNN, Transformer, CoT·ReAct·Reflexion, YOLO v1–YOLO26을 4주간 발표하고 IoU/NMS·Transformer 등 학습 코드를 저장 로그로 확인
+      - 연구 실적이 아닌 학습·발표 기록이며, 재실행하지 않은 저장 로그 기준(일부 demo·fine-tuning/mAP는 미평가)
+    weeks:
+      - { week: 1, topic: R-CNN → Mask R-CNN, note: IoU/NMS self-test · smoke test, slides: 22 }
+      - { week: 2, topic: Attention → Transformer, note: 직접 구현 · pytest 8 passed, slides: 32 }
+      - { week: 3, topic: CoT → ReAct → Reflexion, note: deterministic mock · pytest 5 passed, slides: 37 }
+      - { week: 4, topic: YOLO v1 → YOLO26, note: 발표 demo 미검증, slides: 31 }

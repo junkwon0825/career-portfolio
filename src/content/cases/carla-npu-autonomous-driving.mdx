@@ -3,7 +3,7 @@ project: carla-npu-autonomous-driving
 subtitle: 카메라 인지부터 AEB·LKA 제어, Furiosa RNGD NPU 추론까지 하나의 폐루프로 연결하고, 지연이 제동 결과에 주는 영향을 측정한 개인 프로젝트
 status: V3 release candidate · 시뮬레이션 연구 프로토타입
 question: NPU에서 2 ms에 끝나는 인지 모델이, 카메라 프레임이 들어와 제동 명령이 나가는 폐루프 안에서도 제때 쓰이는가?
-related: [lane-segmentation, mini-car]
+related: [lane-segmentation, smart-factory-npu]
 disclaimer: CARLA 시뮬레이션 기반 연구 프로토타입입니다. 실제 차량용 제품이 아니며 실시간성이나 기능 안전을 보장하지 않습니다. 시험 시나리오에서 충돌이 없었다는 결과가 일반적인 안전성을 뜻하지 않습니다.
 ---
 
@@ -14,6 +14,7 @@ import VersionTimeline from '../../components/case/VersionTimeline.astro';
 import FailureItem from '../../components/case/FailureItem.astro';
 import Compare from '../../components/case/Compare.astro';
 import Figure from '../../components/case/Figure.astro';
+import FailureFlow from '../../components/case/FailureFlow.astro';
 import ProjectMetrics from '../../components/case/ProjectMetrics.astro';
 import ProjectRole from '../../components/case/ProjectRole.astro';
 import curveLane from '../../assets/projects/carla-curve-lane.png';
@@ -133,7 +134,7 @@ NPU 벤치마크에서 모델이 빠르다는 것과, 그 모델이 차량 제�
         '폐루프 80회 (본 매트릭스 74 + 재실행 6), 위험 시나리오 36회 충돌 0',
       ],
       found: [
-        '원격 경로 탐지 data age p95 121–126 ms (GPU 30 ms) → 50 km/h 곡선 제동 여유 최대 11.6 m 감소',
+        '원격 경로 탐지 data age p95 121–126 ms (GPU 30 ms), 같은 시나리오의 최소 제동 여유 13.7 m → 2.1 m (시뮬레이션)',
         'Mode C/D 기본 설정에는 차선 fallback이 없음',
         'radar fusion은 일반적인 개선이 아님. 반경 39 m 급곡선에서 불필요 제동 4/10',
       ],
@@ -175,7 +176,7 @@ V1 상당 경로의 원격 요청 1회를 단계별로 쪼개 보니, NPU 실행
 
 ### 스케줄링보다 전송이 지배적이었습니다
 
-Mode D에서 네 가지 스케줄링 전략을 비교했습니다. Adaptive priority는 dropped frame을 162–170개에서 21–42개로, queue delay를 15 ms에서 3–5 ms로 줄였습니다. 하지만 주행 결과는 모든 전략에서 0.5 m 이내로 같았습니다. 요청당 약 60 ms의 전송이 병목이었기 때문입니다.
+Mode D에서 네 가지 스케줄링 전략을 비교했습니다. Adaptive priority는 dropped frame을 162–170개에서 21–42개로, queue delay를 15 ms에서 3–5 ms로 줄였습니다. 하지만 주행 결과는 모든 전략에서 0.5 m 이내로 같았습니다. 요청당 약 60 ms의 전송이 병목으로 관찰되었기 때문입니다.
 
 ## 07. 실험과 검증
 
@@ -199,11 +200,22 @@ Mode D에서 네 가지 스케줄링 전략을 비교했습니다. Adaptive prio
 
 ### NPU는 빨랐지만 차량은 늦게 반응했습니다
 
+<FailureFlow
+  title="원인 추적 과정 (차선 모델 기준)"
+  stages={[
+    { kind: 'hypothesis', title: 'BF16 정밀도 저하?', body: '이탈이 NPU 수치 오차 때문일 수 있다고 먼저 의심' },
+    { kind: 'evidence', title: 'Lane IoU 0.991–0.998', body: '같은 프레임·같은 전처리에서 RNGD BF16 출력이 GPU와 일치' },
+    { kind: 'rejected', title: '가설 기각', body: '모델 출력 차이로는 설명되지 않음' },
+    { kind: 'measure', title: '파이프라인 구간 측정', body: '이탈은 전송 timeout 구간 run에서 발생, 정상 재실행에서는 0건' },
+    { kind: 'cause', title: 'Timeout · Data Age', body: '원격 경로에서 결과가 오래된 상태로 도착. 실제 결함은 차선 fallback 누락과 이중 resize' },
+  ]}
+/>
+
 <Compare
   condition="V3 · 50 km/h 곡선 주행 중 선행 차량 급제동 · 같은 AEB 로직 · 인지 경로만 다름"
   left={{ label: '로컬 GPU (Mode A)', value: '13.7 m', note: '최소 제동 여유', tone: 'ok' }}
   right={{ label: '원격 RNGD (Mode D)', value: '2.1 m', note: '최소 제동 여유', tone: 'warn' }}
-  footnote="두 경우 모두 충돌은 없었습니다. 보고서는 원격 NPU 경로의 추가 detection age(약 90 ms)가 50 km/h에서 최대 11.6 m의 여유를 줄였다고 정리합니다."
+  footnote="두 경우 모두 충돌은 없었습니다. 제동 여유 차이는 NPU 연산 시간(2–3 ms)이 아니라 원격 경로의 data age 증가(p95 121–126 ms, GPU 30 ms)와 함께 나타났습니다. 시뮬레이션 결과입니다."
 />
 
 모델 추론 시간이 짧더라도, 카메라 프레임이 네트워크 전송과 대기를 거쳐 결과가 돌아올 때 이미 오래된 상태라면 차량은 과거의 상황을 기준으로 제동합니다. 제동 로직은 두 경우에 똑같았습니다. 달라진 것은 제어기가 받는 정보가 얼마나 오래됐는가였습니다.
@@ -253,7 +265,7 @@ Mode D에서 네 가지 스케줄링 전략을 비교했습니다. Adaptive prio
   phenomenon="처음 24회 중 Mode C/D가 야간·우천에서 차선 이탈 1–4회, 가드레일 접촉 2회, LKA 사용 불가 42–100%."
   measurement="실패 run의 요청별 기록 확인. RNGD 요청이 1.0 s timeout (야간 D 20건 중 8건, 우천 C 13건 중 11건). 도착한 mask의 차선 기하 실패는 0건."
   hypothesis="A: BF16 수치 오차 · B: 전송·frame age · C: 전처리 차이 · D: 스케줄러 starvation"
-  verification="A 기각 (RNGD = GPU BF16). B 원인 확정 (메모리 부족으로 CARLA가 멈추기 직전 run들). C는 실재하지만 작음 (IoU 2–6%). D는 수정."
+  verification="A 기각 (RNGD = GPU BF16). B 원인으로 관찰됨 (메모리 부족으로 CARLA가 멈추기 직전 run들). C는 실재하지만 작음 (IoU 2–6%). D는 수정."
   fix="정상 세션 재실행에서 같은 4개 설정 이탈 0회, RMSE 2.0–2.6 cm. Mode C/D에 차선 fallback이 없다는 실제 약점이 드러나 B+C failover 구성으로 확인."
 />
 
@@ -329,7 +341,7 @@ Precision을 낮추는 것만으로 빨라진다고 가정할 수 없어서, 배
 
 결과가 지나치게 좋으면 먼저 측정 코드를 의심합니다. 실제로 두 개의 시뮬레이션 버그를 그렇게 찾았습니다.
 
-실패의 원인은 가설을 나눠 하나씩 지웁니다. 야간·우천 실패는 처음에 NPU 수치 오차처럼 보였지만, 같은 프레임 비교로 그 가설을 지우고 나서야 전송 timeout과 차선 fallback 부재라는 진짜 원인이 보였습니다.
+실패의 원인은 가설을 나눠 하나씩 지웁니다. 야간·우천 실패는 처음에 NPU 수치 오차처럼 보였지만, 같은 프레임 비교로 그 가설을 지운 뒤에 전송 timeout과 차선 fallback 부재가 관찰된 원인으로 남았습니다.
 
 ## 11. 근거 자료와 다음 단계
 

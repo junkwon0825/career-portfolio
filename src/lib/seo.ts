@@ -13,7 +13,7 @@ export const personLd = (site: URL, profile: Profile, knowsAbout: string[] = [])
   '@id': new URL('/#person', site).href,
   name: profile.name_ko,
   alternateName: profile.name_en,
-  jobTitle: profile.identity,
+  jobTitle: SITE.identity,
   url: new URL('/', site).href,
   email: `mailto:${SITE.email}`,
   sameAs: [profile.github],
