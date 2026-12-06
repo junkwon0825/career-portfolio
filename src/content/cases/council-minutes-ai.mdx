@@ -9,11 +9,9 @@ related: [ai-agent-dev-environment, port-vessel-matching]
 import Flow from '../../components/case/Flow.astro';
 import ProjectMetrics from '../../components/case/ProjectMetrics.astro';
 import ProjectRole from '../../components/case/ProjectRole.astro';
-import Figure from '../../components/case/Figure.astro';
 import Track from '../../components/case/Track.astro';
 import StatRow from '../../components/case/StatRow.astro';
 import BarPair from '../../components/case/BarPair.astro';
-import finalDemo from '../../assets/projects/council-final-demo-map.jpg';
 
 ## 01. 개요
 
@@ -145,23 +143,25 @@ Ollama 기본 옵션 기준입니다. 작은 모델 두 개는 빨랐지만 미�
 
 <ProjectMetrics slug="council-minutes-ai" />
 
-<Figure
-  src={finalDemo}
-  alt="최종 제출 시연 화면. 왼쪽에 한반도 지도 위에 의회별 최초 관측 순서가 표시되고 서울특별시의회가 첫 번째로 선택되어 있으며, 오른쪽에는 전라남도의회·충청남도의회·충청북도의회의 문서 수와 가장 이른 매칭 날짜가 보인다. 발언 본문과 회의록 제목은 검은 막대로 가렸다"
-  caption="최종 제출 시연 화면(일부 가림). 로컬에서 실행한 대시보드 화면이며, 합성 데이터로 배포한 공개 데모와는 다른 화면입니다. 발언 본문과 회의록 제목·회차는 가렸습니다."
-  source="최종 발표 자료 20쪽"
-  sourceHref="https://github.com/junkwon0825/council-minutes-ai/tree/main/presentation"
-/>
-
-### 예측 평가 — Team Result
+### 예측 평가 — Team Result (담당자 미확인)
 
 | 과제 | 선정 모델 | 결과 | 직전월 그대로 쓰는 기준선 |
 |---|---|---|---|
 | 다음 달에도 논의되는가 (F1) | `active_ratio_baseline` | 0.8814 | 0.8193 |
 
-팀 결과이며 프로토타입 평가입니다. 모든 자유 검색 이슈에 같은 성능을 보장하는 수치가 아닙니다.
+팀 결과이며, 이 수치를 만든 파이프라인의 담당자는 확인되지 않아 제 성과로 쓰지 않습니다. 프로토타입 평가입니다. 모든 자유 검색 이슈에 같은 성능을 보장하는 수치가 아닙니다.
 
-## 09. 한계와 실패
+## 09. 정적 데모 (합성 데이터)
+
+실제 시스템(Streamlit + pgvector + 로컬 LLM)은 대회 데이터에 의존해 공개할 수 없습니다. 대신 화면 구성만 보여 주는 정적 데모를 따로 만들었습니다. 모든 의회명·발언자·문장·수치는 고정 시드로 생성한 **합성 데이터**이며 대회 데이터를 쓰지 않습니다.
+
+![이슈 목록 화면 (합성 데모)](/projects/council-minutes-ai/demo_list_desktop.png)
+![확산 타임라인 화면 (합성 데모)](/projects/council-minutes-ai/demo_timeline_desktop.png)
+![다음 달 전망 화면 (합성 데모)](/projects/council-minutes-ai/demo_forecast_desktop.png)
+
+공개 URL: [council-issue-radar-demo.vercel.app](https://council-issue-radar-demo.vercel.app) (Vercel Git 연동, 로그인 없이 접속). 스크린샷은 이 배포본을 Playwright로 촬영한 화면입니다. 코드는 [demo_static](https://github.com/junkwon0825/council-minutes-ai/tree/main/demo_static)에 있습니다.
+
+## 10. 한계와 실패
 
 - **복잡한 모델보다 단순 기준선이 나은 영역이 있었습니다.** 논의 지속 여부 분류에서 선정된 모델은 학습 모델이 아니라 최근 활동률을 쓰는 기준선(`active_ratio_baseline`)이었습니다. 데이터가 10개 이슈 수준일 때는 단순한 규칙이 더 안정적이었습니다.
 - **임베딩 모델 차이가 뚜렷하지 않았습니다.** 선정은 했지만 신뢰구간이 0을 포함했습니다. 평가셋을 더 키웠다면 결론이 달라졌을 수도 있습니다.
@@ -169,7 +169,7 @@ Ollama 기본 옵션 기준입니다. 작은 모델 두 개는 빨랐지만 미�
 - **과병합.** 유사도 기준을 낮추면 다른 정책이 한 이슈로 합쳐졌습니다. 완전 자동화하지 못하고 사람 검수 단계를 남겼습니다.
 - **LLM 비교 조건의 한계.** 전문 검색에 tsvector GIN 인덱스가 없어 순차 스캔해야 했기 때문에, LLM 비교에서는 dense 검색 결과만 근거로 썼습니다. 자동 답변 검증은 날짜 표기 차이를 실패로 잡는 오탐이 많아 참고용으로만 봤습니다.
 
-## 10. 배운 것
+## 11. 배운 것
 
 LLM을 쓰는 시스템이어도 품질은 검색에서 먼저 결정됐습니다. 그래서 시간을 가장 많이 쓴 곳도 생성 모델이 아니라 임베딩 입력, 임베딩 모델, 저장소를 같은 평가 기준으로 비교하는 일이었습니다.
 
@@ -177,7 +177,7 @@ LLM을 쓰는 시스템이어도 품질은 검색에서 먼저 결정됐습니�
 
 팀 프로젝트에서는 커밋 기록만으로 개인 기여를 증명하기 어렵다는 것도 알게 됐습니다. 그래서 과거 커밋을 고치지 않고, 담당 범위와 관련 코드 위치를 문서로 따로 남겼습니다.
 
-## 11. 근거 자료
+## 12. 근거 자료
 
 - [GitHub 저장소](https://github.com/junkwon0825/council-minutes-ai) · [개인 기여 정리 (CONTRIBUTIONS.md)](https://github.com/junkwon0825/council-minutes-ai/blob/main/CONTRIBUTIONS.md)
 - [검색 실험·예측 평가 notebook](https://github.com/junkwon0825/council-minutes-ai/blob/main/notebooks/02_experiments_and_forecast_evaluation.ipynb)
