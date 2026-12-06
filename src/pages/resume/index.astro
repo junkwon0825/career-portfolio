@@ -30,7 +30,7 @@ const skills = (await getCollection('skills'))
   .map((e) => e.data)
   .filter((group) => group.group !== 'AI Agent');
 const profileSummary = profile.summary;
-const techExp = (await getCollection('technicalExperience')).map((e) => ({ id: e.id, ...e.data })).sort((a, b) => ['rngd', 'paper'].indexOf(a.id) - ['rngd', 'paper'].indexOf(b.id));
+const techExp = (await getCollection('technicalExperience')).map((e) => ({ id: e.id, ...e.data })).sort((a, b) => ['rngd', 'npu-study', 'paper'].indexOf(a.id) - ['rngd', 'npu-study', 'paper'].indexOf(b.id));
 const extras = (await getEntry('extras', 'extras'))!.data;
 
 // 리더십: 프로젝트의 leadership_role (팀 프로젝트만) + 활동

@@ -19,9 +19,9 @@ export const SRC = 'https://github.com/junkwon0825/Autonomous-Driving/blob/main/
 
 ## 원본 프로젝트 (2025)
 
-자동차 인공지능 수업에서 Kaggle Lane Segmentation Challenge에 참가했습니다. 1280×720 주행 영상에서 차선 픽셀을 분할하는 Binary Semantic Segmentation 문제입니다.
+자동차 인공지능 수업에서 Kaggle Lane Segmentation Challenge에 참가했습니다. 주행 영상에서 차선 픽셀을 분할하는 Binary Semantic Segmentation 문제입니다.
 
-PyTorch로 U-Net을 구현해 256×512 입력, BCE + Dice loss, 좌우 반전 TTA, Early Stopping으로 학습했고 Public Score 0.69166(Private 0.69043)을 받았습니다.
+PyTorch로 U-Net을 구현해 256×512 입력, BCE + Dice loss, 좌우 반전 TTA, Early Stopping으로 학습했고 Public Score 0.69166을 받았습니다.
 
 점수는 받았지만 그 점수가 왜 나왔는지는 설명하지 못했습니다. validation을 어떻게 나눴는지 기록이 없었고, 당시 코드도 남아 있지 않습니다. 이 회고는 그 상태에서 출발합니다.
 
@@ -29,7 +29,7 @@ PyTorch로 U-Net을 구현해 256×512 입력, BCE + Dice loss, 좌우 반전 TT
 
 2026년에 같은 대회 데이터로 처음부터 다시 구현했습니다. 이번에는 모델보다 데이터를 먼저 열어 봤습니다.
 
-- 학습 이미지와 mask 3,626쌍, 테스트 이미지 2,782장
+- 학습 이미지와 mask, 테스트 이미지
 - 차선 픽셀은 전체의 **4.28%**
 - 정답 mask가 JPEG로 저장되어 있음
 
@@ -47,11 +47,7 @@ mask_array = (np.asarray(mask, dtype=np.uint8) > self.mask_threshold).astype(np.
 
 파일명에 촬영 날짜가 들어 있었습니다. 주행 영상은 연속 프레임이라 무작위로 나누면 몇 프레임 차이의 거의 같은 장면이 학습과 검증에 동시에 들어갑니다. 그러면 validation 점수가 부풀려집니다.
 
-| 날짜 그룹 | 이미지 수 | 사용 |
-|---|---|---|
-| 0313 | 2,858 | train |
-| 0531 | 358 | train |
-| 0601 | 410 | validation |
+분할은 train 3,216 / validation 410입니다(날짜 그룹 holdout).
 
 <Callout type="warning" title="이 분할의 한계">
   날짜 그룹이 세 개뿐이라 validation 410장이 전체 주행 조건을 대표하지 못합니다. 장면 누수는 막았지만, validation 점수가 테스트 점수를 잘 예측한다는 보장은 없습니다.
@@ -65,19 +61,14 @@ mask_array = (np.asarray(mask, dtype=np.uint8) > self.mask_threshold).astype(np.
 - Dice loss와 TTA는 아직 쓰지 않음 (BCE baseline부터)
 - validation BCE가 가장 낮은 checkpoint 사용
 
-Train loss는 계속 내려갔지만 validation loss는 epoch 3에서 가장 낮았고 이후 올라갔습니다. 과적합 신호로 보고 epoch 3 checkpoint를 썼고, epoch 7에서 학습을 멈췄습니다.
+Train loss는 계속 내려갔지만 validation loss는 가장 낮은 지점 이후 올라갔습니다. 과적합 신호로 보고 그 지점의 checkpoint를 썼습니다.
 
 ## 점수와 threshold
-
-| 조건 (validation 410장) | 이미지별 Dice 평균 | precision | recall |
-|---|---|---|---|
-| threshold 0.5 | 0.686 | 0.824 | 0.584 |
-| threshold 0.35 | 0.715 | 0.745 | 0.684 |
 
 threshold 0.5에서 recall이 precision보다 크게 낮았습니다. 차선을 잘못 그리기보다 놓치는 쪽이라는 뜻이라 threshold를 0.35로 낮췄습니다.
 
 <Callout type="note">
-  threshold를 고른 데이터와 성능을 보고한 데이터가 같은 validation입니다. 그래서 0.715는 독립 평가 점수가 아닙니다.
+  threshold를 고른 데이터와 성능을 보고한 데이터가 같은 validation입니다. 그래서 이 threshold 이후의 점수는 독립 평가 점수가 아닙니다.
 </Callout>
 
 ## 제출 형식에서 한 번 더 막혔다
@@ -111,7 +102,7 @@ def encode_rle(mask, order, index_base):
 
 ## 두 점수를 직접 비교하기 어려운 이유
 
-재구현 모델은 대회가 끝난 뒤(2025-06-22 종료) 제출해 Public 0.75676, Private 0.75864를 받았습니다.
+재구현 모델은 대회가 끝난 뒤제출해 Public 0.75676을 받았습니다.
 
 <Metric
   scope="같은 대회의 별개 제출 · 0.75676은 대회 종료 후 제출(공식 순위 아님)"
@@ -131,7 +122,7 @@ def encode_rle(mask, order, index_base):
 
 ## 실패 프레임에서 배운 것
 
-평균보다 점수가 낮은 프레임이 더 많은 것을 알려줬습니다. validation 410장 중 Dice 0.5 미만이 9장이었고, 가장 낮은 프레임들을 overlay로 보면 패턴이 보였습니다.
+평균보다 점수가 낮은 프레임이 더 많은 것을 알려줬습니다. validation 410장 중 점수가 매우 낮은 프레임들을 overlay로 보면 패턴이 보였습니다.
 
 - 인접 차선이나 먼 차선을 놓침 — recall이 낮았던 것과 같은 방향
 - 노면이 밝게 바래 차선과 대비가 작은 프레임에서 차선을 거의 찾지 못함

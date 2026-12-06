@@ -116,7 +116,7 @@ const skills = defineCollection({
   }),
   schema: z.object({
     group: z.string(),
-    items: z.array(z.object({ name: z.string(), projects: z.array(z.string()).min(1) }).strict()).min(1),
+    items: z.array(z.object({ name: z.string(), projects: z.array(z.string()).default([]) }).strict()).min(1),
   }),
 });
 

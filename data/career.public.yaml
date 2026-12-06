@@ -63,12 +63,8 @@ projects:
       - PyTorch
       - CARLA 0.9.16
       - Furiosa RNGD
-      - furiosa-torch
-      - CUDA Graph
       - YOLO26n
       - U-Net
-      - Kalman Filter
-      - SSH
     implementation:
       - Conv+BN folding, ConvTranspose → 1×1 conv+PixelShuffle 등 CPU 동일성 검증된 rewrite 6종
       - 다중 모델 NPU 서버 (탐지 furiosa:0 + 차선 furiosa:1), Mode D request coalescing
@@ -177,7 +173,7 @@ projects:
       - 팀장으로 프로젝트 방향 설정, 역할 분담, 팀 결과 통합
       - Embedding–Vector Search–Clustering 영역 기술 의사결정 및 구현
       - 한국어 Embedding 후보 비교·선정 (Arctic vs KURE)
-      - 438,708개 청크 대규모 임베딩 (1,024-dim, RTX 4060 Laptop, 약 39.2 chunks/s)
+      - 90만 개 이상 청크 대규모 임베딩
       - FAISS 의미 검색 구축, ChromaDB·pgvector 비교
       - 검색 기반 유사 발언 탐색, Union-Find 군집화, threshold sweep으로 과병합 분석
       - 로컬 LLM 후보 비교, LLM이 근거만 설명하도록 역할 제한
@@ -375,7 +371,7 @@ projects:
     related:
       reconstruction: https://github.com/junkwon0825/Autonomous-Driving/tree/main/lkas-control-mini-car
       reconstruction_note: >-
-        2026년 MATLAB 재구성 (선형 Dynamic Bicycle Model, 이산 PID, anti-windup, 7개 시나리오, 자동 검사). Simulink/Stateflow 미포함. 원본 수치와
+        2026년 MATLAB 재구성 (선형 Dynamic Bicycle Model, 이산 PID, anti-windup, 시나리오, 자동 검사). Simulink/Stateflow 미포함. 원본 수치와
         섞지 않음.
     web:
       featured: 4
@@ -412,7 +408,7 @@ projects:
     project_type: course_competition
     status: completed
     summary: PyTorch U-Net 기반 차선 Binary Semantic Segmentation. 이후 학습·추론 파이프라인을 다시 정리해 성능 개선.
-    problem: 1280×720 주행 영상에서 차선 픽셀을 분할한다 (lane foreground 약 4.28%).
+    problem: 주행 영상에서 차선 픽셀을 분할한다 (lane foreground 약 4.28%).
     my_role:
       - U-Net 구현, 학습·검증 파이프라인 구성
       - '2026 개선 버전: 날짜 그룹 holdout, Kaggle RLE 제출 형식 검증, 시각화'
@@ -426,17 +422,11 @@ projects:
         value: '0.69166'
         scope: competition_public
         setting: 256×512, BCE+Dice, Flip TTA, Early Stopping
-      - name: Kaggle Private (원본)
-        value: '0.69043'
-        scope: competition_private
       - name: Kaggle Public (개선, 종료 후 제출)
         value: '0.75676'
         scope: post_deadline_submission
         setting: 288×512, BCE, AdamW, 날짜 그룹 holdout
-      - name: Kaggle Private (개선, 종료 후 제출)
-        value: '0.75864'
-        scope: post_deadline_submission
-    metric_scope: 두 수치는 별개 제출. 0.75676은 대회 종료(2025-06-22) 후 제출
+    metric_scope: 두 수치는 별개 제출. 0.75676은 대회 종료 후 제출
     failures:
       - 일부 프레임 Dice 0.144 수준 실패 (results/predictions/failure_*)
     decisions:
@@ -454,7 +444,7 @@ projects:
       short_title: Lane Segmentation
       resume:
         order: 5
-        problem: 1280×720 주행 영상에서 픽셀의 4.28%뿐인 차선 분할
+        problem: 주행 영상에서 픽셀의 4.28%뿐인 차선 분할
         role: U-Net 학습·검증 파이프라인 구현. 2026년 mask 이진화, 날짜 그룹 holdout, 제출 형식 검증을 넣어 다시 구현
         result: Kaggle Public 0.69166(원본) → 0.75676(재구현, 대회 종료 후 제출). 서로 다른 실험이라 차이의 원인은 분리하지 않음
       highlight:
@@ -504,8 +494,8 @@ projects:
       - name: Top-1 Accuracy
         value: '0.8870'
         scope: local_holdout
-      - name: 한글 / 비한글 Accuracy
-        value: 0.5785 / 0.9206
+      - name: 한글 기록 Top-1 Accuracy
+        value: '0.5785'
         scope: local_holdout
       - name: Local Weighted Score (0.7×한글 + 0.3×비한글)
         value: '0.6811'
@@ -535,11 +525,11 @@ projects:
         order: 6
         problem: 표기 차이·결측이 있는 항만 입출항 기록을 78,595척 선박 카탈로그의 vessel_id와 연결
         role: Retrieval–Feature–Ranking 파이프라인을 팀원과 나눠 구현, 후보 검색·모델링 실험과 검증 참여
-        result: 선박 ID가 겹치지 않는 Local Holdout에서 Candidate Recall@600 0.9951, Top-1 Accuracy 0.8870. 한글 기록 정확도 0.5785는 남은 과제
+        result: 선박 ID가 겹치지 않는 Local Holdout(팀 결과, 대회 리더보드 점수 아님)에서 Candidate Recall@600 0.9951, Top-1 Accuracy 0.8870. 한글 기록 정확도 0.5785는 남은 과제
       highlight:
         value: '0.9951'
         label: Candidate Recall@600
-        scope: Local Holdout Validation
+        scope: Local Holdout Validation · 팀 결과
   - slug: mini-car
     tier: supporting
     order: 8
@@ -650,104 +640,75 @@ projects:
     github: https://github.com/junkwon0825/Autonomous-Driving/tree/main/01_can_basics
 
 skills:
-  - group: AI / ML
+  - group: Computer Vision
     items:
-      - name: Python
-        projects:
-          - carla-npu-autonomous-driving
-          - council-minutes-ai
-          - lane-segmentation
-          - port-vessel-matching
-      - name: PyTorch
-        projects:
-          - carla-npu-autonomous-driving
-          - council-minutes-ai
-          - lane-segmentation
-      - name: Computer Vision (Detection · Segmentation)
-        projects:
-          - carla-npu-autonomous-driving
-          - lane-segmentation
-      - name: Embedding · Vector Search
-        projects:
-          - council-minutes-ai
-      - name: Learning-to-Rank (LightGBM)
-        projects:
-          - port-vessel-matching
-      - name: Local LLM (Ollama)
-        projects:
-          - council-minutes-ai
-          - ai-agent-dev-environment
-  - group: Autonomous Driving / Control
+      - name: Object Detection
+        projects: [carla-npu-autonomous-driving]
+      - name: Semantic Segmentation
+        projects: [lane-segmentation, carla-npu-autonomous-driving]
+      - name: Lane Detection
+        projects: [lane-segmentation, carla-npu-autonomous-driving]
+      - name: Image Preprocessing
+        projects: [lane-segmentation]
+  - group: Models
     items:
-      - name: CARLA
-        projects:
-          - carla-npu-autonomous-driving
-      - name: AEB · TTC · Kalman Filter
-        projects:
-          - carla-npu-autonomous-driving
-      - name: MATLAB · Simulink · Stateflow
-        projects:
-          - lka-control
-      - name: PID Control
-        projects:
-          - lka-control
-      - name: Bicycle Model
-        projects:
-          - lka-control
-  - group: AI Agent
+      - name: YOLO26n
+        projects: [carla-npu-autonomous-driving]
+      - name: U-Net
+        projects: [lane-segmentation, carla-npu-autonomous-driving]
+      - name: LightGBM
+        projects: [port-vessel-matching]
+  - group: Evaluation
     items:
-      - name: LangGraph
-        projects:
-          - ai-agent-dev-environment
-      - name: Coding Agent (Codex · Kiro · Claude Code)
-        projects:
-          - ai-agent-dev-environment
-          - carla-npu-autonomous-driving
-      - name: MCP
-        projects:
-          - ai-agent-dev-environment
-      - name: Handoff · Review · Human Approval
-        projects:
-          - ai-agent-dev-environment
-  - group: Edge AI / NPU
+      - name: Precision
+        projects: [carla-npu-autonomous-driving, port-vessel-matching]
+      - name: Recall
+        projects: [carla-npu-autonomous-driving, port-vessel-matching]
+      - name: IoU
+        projects: [lane-segmentation, carla-npu-autonomous-driving]
+      - name: Dice
+        projects: [lane-segmentation]
+      - name: Model Evaluation
+        projects: [carla-npu-autonomous-driving, council-minutes-ai, port-vessel-matching, lane-segmentation]
+      - name: Failure Analysis
+        projects: [carla-npu-autonomous-driving, lane-segmentation]
+      - name: Error Case Analysis
+        projects: [lane-segmentation]
+  - group: Edge AI / Inference
     items:
       - name: Furiosa RNGD
-        projects:
-          - carla-npu-autonomous-driving
-      - name: NPU 모델 포팅 · Graph Rewrite
-        projects:
-          - carla-npu-autonomous-driving
-      - name: BF16 · W8 Quantization 평가
-        projects:
-          - carla-npu-autonomous-driving
-      - name: Latency · Data Age 측정
-        projects:
-          - carla-npu-autonomous-driving
-      - name: CUDA Graph
-        projects:
-          - carla-npu-autonomous-driving
-  - group: Engineering
+        projects: [carla-npu-autonomous-driving]
+      - name: Model Porting
+        projects: [carla-npu-autonomous-driving]
+      - name: Remote Inference
+        projects: [carla-npu-autonomous-driving]
+      - name: BF16 / W8 Evaluation
+        projects: [carla-npu-autonomous-driving]
+      - name: Latency / Data Age Analysis
+        projects: [carla-npu-autonomous-driving]
+  - group: Programming / Frameworks
     items:
-      - name: Git · Git worktree
-        projects:
-          - ai-agent-dev-environment
-      - name: GitHub Actions
-        projects:
-          - ai-agent-dev-environment
-      - name: pytest · Regression Test
-        projects:
-          - carla-npu-autonomous-driving
-          - ai-agent-dev-environment
-          - lane-segmentation
-      - name: Docker Compose
-        projects:
-          - council-minutes-ai
-      - name: PostgreSQL · pgvector
-        projects:
-          - council-minutes-ai
-      - name: SSH
-        projects:
-          - carla-npu-autonomous-driving
+      - name: Python
+        projects: [carla-npu-autonomous-driving, council-minutes-ai, lane-segmentation, port-vessel-matching]
+      - name: PyTorch
+        projects: [carla-npu-autonomous-driving, council-minutes-ai, lane-segmentation]
+      - name: OpenCV
+        projects: [carla-npu-autonomous-driving]
+      - name: scikit-learn
+        projects: [port-vessel-matching]
+  - group: Development
+    items:
+      - name: Git
+        projects: []
+      - name: Docker
+        projects: []
+      - name: pytest
+        projects: [carla-npu-autonomous-driving]
+      - name: Code Review
+        projects: []
+      - name: Regression Testing
+        projects: [carla-npu-autonomous-driving]
+
 other_experience:
   - title: Flitto HTML 검수
     period: 2025.08 – 2025.09
@@ -771,7 +732,13 @@ technical_experience:
     lines:
       - 고정 shape CNN 포팅에서 미지원 연산·shape 제약을 probe하고 graph rewrite·구조 변경을 CPU 기준과 비교 검증 (Model Porting)
       - 동일 입력 GPU–NPU agreement, BF16/W8 bench, host preprocess·upload·NPU·D2H·decode와 Data Age를 분리 측정(Remote Inference)하고 CARLA closed-loop에 연동
-    study_note: 별도의 과거 학습·발표 기록(이번에 재현하지 않음) — RNGD 1장에서 공식 지원 목록에 없는 모델을 직접 compile해 서빙하는 두 방법(fxb + furiosa-llm, furiosa-opt + vLLM)을 다뤘습니다. 발표 자료의 Qwen3.8-27B-FP8 서빙 결과 화면이 있고, furiosa-opt 방식(Muse-Glimmer-30B-FP8)은 발표 시점에 compile 진행 중이었습니다. 별도 재현에서 비공식 모델 dry-run 2건은 실패했습니다(rope_scaling TypeError, 제한 모델 HF 401).
+  - id: npu-study
+    title: Furiosa NPU Serving Study (학습 기록)
+    scope: 개인 · 학습·발표 기록 (재현하지 않은 과거 기록)
+    lines:
+      - RNGD 1장에서 공식 지원 목록에 없는 모델을 직접 compile해 서빙하는 두 방법(fxb + furiosa-llm, furiosa-opt + vLLM)을 학습하고 발표했습니다.
+      - 발표 자료에 Qwen3.8-27B-FP8 서빙 결과 화면이 있고, furiosa-opt 방식(Muse-Glimmer-30B-FP8)은 발표 시점에 compile 진행 중이었습니다. 별도 재현에서 비공식 모델 dry-run 2건은 실패했습니다(rope_scaling TypeError, 제한 모델 HF 401).
+      - 위 Inference / Serving Path 경험(CARLA 프로젝트의 모델 포팅·원격 추론·측정)과는 별개의 학습 기록입니다.
   - id: paper
     title: Technical Paper Study
     scope: 개인 · 학습·발표·학습 코드 확인 (4주)

@@ -23,7 +23,7 @@ const MUST = {
   '/projects/lane-segmentation/index.html': ['0.69166', '0.75676'],
   '/projects/lka-control/index.html': ['+10.67', '13.64', '+5.53', '4.64', '졸업프로젝트', 'Raspberry Pi 5'],
   '/projects/smart-factory-npu/index.html': ['CURRENT', 'IN PROGRESS', 'FINAL TARGET', '채택 모델 0개', 'RSW', '12'],
-  '/resume/index.html': ['Furiosa RNGD NPU Inference / Serving Path', 'Technical Paper Study', '2027.02 졸업예정', 'Computer Vision / Perception AI Engineer', 'Physical AI Smart Factory'],
+  '/resume/index.html': ['Furiosa RNGD NPU Inference / Serving Path', 'Furiosa NPU Serving Study (학습 기록)', 'Technical Paper Study', 'Computer Vision', 'Models', 'Evaluation', 'Edge AI / Inference', 'Programming / Frameworks', 'Development', '2027.02 졸업예정', 'Computer Vision / Perception AI Engineer', 'Physical AI Smart Factory'],
   '/index.html': ['Computer Vision / Perception AI Engineer', 'Perception → Edge Inference → Control'],
 };
 for (const [page, needles] of Object.entries(MUST)) {
@@ -39,11 +39,19 @@ check(/<title>[^<]*Computer Vision[^<]*Perception AI Engineer/.test(home), 'Home
 check(home.includes(`"jobTitle":"${ROLE}"`), 'JSON-LD jobTitle');
 check(home.includes(`KWON JUN · ${ROLE}`), 'og:image:alt');
 
+// 2b. Skills = Final CV 이력서 6그룹 그대로 (Kalman Filter / CUDA Graph / Docker Compose / SSH 는 Skills에 없음)
+{
+  const t = pages['/resume/index.html'] ? strip(pages['/resume/index.html']) : '';
+  const sk = t.slice(t.indexOf('Core Skills'), t.indexOf('Selected Projects'));
+  for (const bad of ['Kalman', 'CUDA Graph', 'Docker Compose', 'SSH', 'Autonomous Driving / Control', 'AI / ML']) check(!sk.includes(bad), `Skills에 "${bad}" 포함`);
+  for (const good of ['Object Detection', 'Semantic Segmentation', 'YOLO26n', 'LightGBM', 'Remote Inference', 'Regression Testing']) check(sk.includes(good), `Skills에 "${good}" 없음`);
+}
+
 // 3. 금지어
 const FORBIDDEN = [
   'Production NPU Serving', 'Production Deployment', 'Large-scale Serving', 'Real-world Serving Infrastructure', 'High-availability Serving',
   'Research Experience', 'Unity 6', 'URP', 'TOEIC', '토익', 'Arduino', 'Hailo', '010-', '학번', '4학년', 'Mobility AI · Physical AI Engineer',
-  '열화상', 'thermal', 'leak', '누수 센서',
+  '열화상', 'thermal', 'leak', '누수 센서', '1280×720', '0.69043', '0.75864', '901,358', '438,708',
 ];
 for (const w of FORBIDDEN) check(!text.includes(w), `금지어 "${w}" 발견`);
 // 개인 기여 % 표기 (예: "기여도 60%")

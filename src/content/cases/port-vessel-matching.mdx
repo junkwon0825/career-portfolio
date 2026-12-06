@@ -10,7 +10,6 @@ related: [council-minutes-ai, lane-segmentation]
 import Track from '../../components/case/Track.astro';
 import StatRow from '../../components/case/StatRow.astro';
 import Funnel from '../../components/case/Funnel.astro';
-import BarPair from '../../components/case/BarPair.astro';
 import ProjectMetrics from '../../components/case/ProjectMetrics.astro';
 import ProjectRole from '../../components/case/ProjectRole.astro';
 
@@ -71,15 +70,7 @@ Retrieval–Feature–Ranking 파이프라인은 팀원과 나눠 구현했고, 
 
 ## 06. 실패 분석
 
-<BarPair
-  metric="Top-1 Accuracy by language · Local Holdout"
-  scope="같은 Local Holdout에서 언어별로 나눠 본 정확도입니다. 한글 기록에서 크게 낮습니다."
-  items={[
-    { label: '비한글 기록', value: 0.9206, display: '0.9206' },
-    { label: '한글 기록', value: 0.5785, display: '0.5785', hot: true },
-  ]}
-  footnote="전체 Top-1 0.8870은 두 집단이 섞인 값이어서 한글 기록의 약점을 가립니다. 한글 정확도 0.5785는 남은 과제입니다."
-/>
+한글 기록의 Top-1 정확도는 0.5785로 남은 과제입니다(Local Holdout). 전체 Top-1 0.8870은 한글·비한글 두 집단이 섞인 값이어서 한글 기록의 약점을 가립니다.
 
 ## 07. 결과
 
