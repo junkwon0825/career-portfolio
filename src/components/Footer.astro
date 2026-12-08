@@ -1,12 +1,23 @@
 ---
-/** Reference A 푸터: 저작권 좌 / Back to top 우. 보더 없음. RSS는 기능 보존을 위해 작게 유지 */
+/** v3 푸터: 덱 하단과 같은 파란 마크 + KWON JUN / PHYSICAL AI PORTFOLIO, 링크, Back to top */
+import { SITE } from '../data/site';
 const year = new Date().getFullYear();
 ---
 
-<footer class="mt-24">
-  <div class="container-page flex flex-wrap items-center justify-between gap-x-6 gap-y-3 pb-10 text-[13px] text-faint">
-    <p>© {year} Kwon Jun. All Rights Reserved.</p>
-    <a href="/rss.xml" class="hover:text-fg">RSS</a>
-    <a href="#main" class="text-fg underline decoration-line underline-offset-4 hover:decoration-fg"><span aria-hidden="true">↑</span> Back to top</a>
+<footer class="mt-24 border-t border-line">
+  <div class="container-page flex flex-wrap items-center justify-between gap-x-8 gap-y-4 py-8">
+    <p class="flex items-center gap-3">
+      <span aria-hidden="true" class="mark"></span>
+      <span class="font-mono text-[10px] leading-tight tracking-[0.16em] text-faint">
+        <span class="block font-bold text-fg">KWON JUN</span>
+        PHYSICAL AI PORTFOLIO {year}
+      </span>
+    </p>
+    <ul class="flex flex-wrap items-center gap-x-6 gap-y-2 font-mono text-[11px] tracking-[0.14em] text-faint uppercase">
+      <li><a href={`mailto:${SITE.email}`} class="hover:text-fg">Email</a></li>
+      <li><a href={SITE.github} rel="me noopener" class="hover:text-fg">GitHub</a></li>
+      <li><a href="/rss.xml" class="hover:text-fg">RSS</a></li>
+      <li><a href="#main" class="text-accent hover:text-fg"><span aria-hidden="true">↑</span> Top</a></li>
+    </ul>
   </div>
 </footer>

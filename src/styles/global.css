@@ -1,6 +1,7 @@
 @import "tailwindcss";
-/* Reference A(Minimal B&W): Space Grotesk 디스플레이 서체. 한글은 Pretendard로 fallback */
-@import "@fontsource-variable/space-grotesk/wght.css";
+/* Career site v4: 영문 디스플레이 Michroma(자동차 계기판 계열 와이드 서체), 본문 Pretendard, 계측 라벨 JetBrains Mono */
+@import "@fontsource/michroma/latin-400.css";
+@import "@fontsource-variable/jetbrains-mono/wght.css";
 
 /* Pretendard Variable — 사이트에서 쓰는 글자만 남긴 단일 subset (scripts/subset-font.mjs, npm run fonts) */
 @font-face {
@@ -16,32 +17,38 @@
 
 :root,
 [data-theme="light"] {
-  --bg: #ffffff;
-  --surface: #fafafa;
-  --surface-2: #f1f1f1;
-  --border: #e0e0e0;
-  --text: #0a0a0a;
-  --muted: #4a4a4a;
-  --faint: #6b6b6b;
-  --accent: #0b6274;
-  --accent-soft: rgb(11 98 116 / 0.08);
-  --warn: #96520d;
+  --bg: #ececea;
+  --surface: #f7f7f5;
+  --surface-2: #e1e1de;
+  --border: #cdcdc8;
+  --text: #111112;
+  --title: #111112;
+  --muted: #45454a;
+  --faint: #626266;
+  --accent: #1a5fe6;
+  --accent-fill: #1f6bff;
+  --accent-soft: #d9e3fb;
+  --warn: #b85a12;
   --ok: #1d7554;
+  --band: #0b0b0c;
   color-scheme: light;
 }
 
 [data-theme="dark"] {
-  --bg: #0a0a0a;
-  --surface: #111111;
-  --surface-2: #181818;
-  --border: #272727;
-  --text: #ededed;
-  --muted: #a3a3a3;
-  --faint: #8a8a8a;
-  --accent: #2cc4d9;
-  --accent-soft: rgb(44 196 217 / 0.12);
+  --bg: #0f1012;
+  --surface: #17181b;
+  --surface-2: #1f2024;
+  --border: #303237;
+  --text: #ededeb;
+  --title: #f4f4f2;
+  --muted: #c2c3c6;
+  --faint: #9a9ca1;
+  --accent: #79a2ff;
+  --accent-fill: #1f6bff;
+  --accent-soft: rgb(31 107 255 / 0.18);
   --warn: #f0a04b;
   --ok: #45c08e;
+  --band: #08080a;
   color-scheme: dark;
 }
 
@@ -57,12 +64,15 @@
   --color-muted: var(--muted);
   --color-faint: var(--faint);
   --color-accent: var(--accent);
+  --color-accent-fill: var(--accent-fill);
   --color-accent-soft: var(--accent-soft);
+  --color-title: var(--title);
+  --color-band: var(--band);
   --color-warn: var(--warn);
   --color-ok: var(--ok);
-  --font-display: "Space Grotesk Variable", "Pretendard Variable", Pretendard, system-ui, sans-serif;
+  --font-display: "Michroma", "Pretendard Variable", Pretendard, system-ui, sans-serif;
   --font-sans: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, "Malgun Gothic", "Apple SD Gothic Neo", system-ui, sans-serif;
-  --font-mono: ui-monospace, "SFMono-Regular", "Cascadia Code", Consolas, "Liberation Mono", monospace;
+  --font-mono: "JetBrains Mono Variable", ui-monospace, "SFMono-Regular", "Cascadia Code", Consolas, "Liberation Mono", monospace;
 }
 
 @layer base {
@@ -94,10 +104,27 @@
 }
 
 @utility container-page {
-  @apply mx-auto w-full max-w-6xl px-5 sm:px-8;
+  @apply mx-auto w-full max-w-[84rem] px-5 sm:px-8 lg:px-14;
 }
 @utility label-col {
-  @apply font-display text-[12px] font-medium tracking-[0.12em] text-fg uppercase;
+  @apply font-mono text-[11px] font-semibold tracking-[0.16em] text-accent uppercase;
+}
+/* 영문 대문자 디스플레이 제목 (Michroma). 한글 제목은 font-sans bold 를 쓴다 */
+@utility h-display {
+  @apply font-display font-normal tracking-[-0.01em] text-title uppercase;
+}
+/* 계측 라벨: 모노 대문자 */
+@utility sub-caps {
+  @apply font-mono text-[11px] tracking-[0.16em] text-faint uppercase;
+}
+/* 브랜드 마크: 파란 평행사변형 */
+@utility mark {
+  @apply inline-block h-3 w-5 bg-accent-fill;
+  clip-path: polygon(35% 0, 100% 0, 65% 100%, 0 100%);
+}
+/* 대시보드 패널 */
+@utility panel {
+  @apply border border-line bg-surface;
 }
 @utility link-arrow {
   @apply inline-flex items-center gap-2 text-base font-medium text-fg underline decoration-line decoration-1 underline-offset-[6px] transition-colors hover:decoration-fg;
@@ -271,16 +298,26 @@
   }
 }
 
-/* C 계열 어두운 강조 구간: 라이트/다크 테마와 무관하게 포트폴리오 표지와 같은 숯색 + 시안 포인트 */
+/* 어두운 구간 (히어로 · Contact): 테마와 무관하게 검정 + 파란 포인트 */
 .band-dark {
-  --bg: #2b2c2e;
-  --surface: #232426;
-  --surface-2: #232426;
-  --border: #4a4c50;
-  --text: #f2f2f2;
-  --muted: #a6abb1;
-  --faint: #a6abb1;
-  --accent: #5ed0e0;
-  background: #2b2c2e;
-  color: #f2f2f2;
+  --bg: #0b0b0c;
+  --surface: #141416;
+  --surface-2: #1c1d20;
+  --border: #2c2d31;
+  --text: #f1f1ef;
+  --title: #f6f6f4;
+  --muted: #c4c5c8;
+  --faint: #9b9da2;
+  --accent: #79a2ff;
+  background: var(--band);
+  color: #f1f1ef;
+}
+
+/* 덱 뷰어 */
+.deck-thumbs {
+  scrollbar-width: thin;
+}
+.deck-thumbs [aria-current="true"] {
+  outline: 2px solid var(--accent-fill);
+  outline-offset: 2px;
 }

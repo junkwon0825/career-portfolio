@@ -1,142 +1,284 @@
 ---
 /**
- * Home v2 — Reference A(Minimal B&W Portfolio Landing Page)의 구조를 따른다.
- * 프로젝트 이미지와 성능 숫자는 쓰지 않는다. 문장은 homepage/HOME_V2_COPY.md 와 같다.
+ * Home v4 — 커리어 홈.
+ * 히어로: 검정 계기판 패널(실제 CARLA 주행 화면 + 계측 수치). About · Selected Work(에디토리얼 갤러리) · Index(분야별 작업표) · Contact(검정 분할).
+ * 수치는 src/data/works.ts(발표자료 기준)에서 읽고 측정 범위를 함께 보인다. 이미지는 실제 실행 화면만.
  */
 import { Image } from 'astro:assets';
+import { getEntry } from 'astro:content';
 import BaseLayout from '../layouts/BaseLayout.astro';
-import HomeSection from '../components/home/HomeSection.astro';
 import { getProfile } from '../lib/career';
 import { SITE } from '../data/site';
 import { personLd } from '../lib/seo';
+import { CATEGORIES, WORKS, worksIn, workBySlug, PORTFOLIO_PDF, type Category } from '../data/works';
 import photo from '../assets/profile-kwon.webp';
+import carlaRun from '../assets/home/carla-aeb-run.jpg';
+import carlaBrake from '../assets/projects/carla-brake.png';
+import laneOverlay from '../assets/projects/lane-best-overlay.jpg';
+import laneInput from '../assets/projects/lane-best-input.jpg';
+import carlaCurve from '../assets/projects/carla-curve-lane.png';
+import factory from '../assets/home/smart-factory-unity.jpg';
+import council from '../assets/home/council-dashboard.jpg';
+import miniCar from '../assets/home/mini-car-hardware.png';
 
 const profile = await getProfile();
-
-const now = [
-  '국민대학교 자동차IT융합전공에서 2027년 2월 졸업을 앞두고 있습니다.',
-  '2026년 8월부터 12월까지 Furiosa AI Agent School(640시간)에서 AI Agent, RAG, Furiosa RNGD NPU의 컴파일과 추론을 배우고 있습니다.',
-  '팀 프로젝트 Physical AI Smart Factory(5인, 진행 중)에서 제조 품질관리용 ML(RSW) 모델링을 맡고 있습니다. Unity와 Agent 통합은 팀이 진행 중이어서, 완료된 범위와 진행 중인 범위를 나눠 기록합니다.',
-  '개인 프로젝트에서는 CARLA 시뮬레이션의 카메라 인지 모델을 Furiosa RNGD NPU에 올려, 추론 결과가 제어에 늦게 도착할 때 제동 여유가 어떻게 달라지는지 측정했습니다.',
+const extras = (await getEntry('extras', 'extras'))?.data;
+const carla = workBySlug('carla-npu-autonomous-driving')!;
+const tele = [
+  { k: 'Model latency', m: carla.metrics[0] },
+  { k: 'Data age p95', m: carla.metrics[1] },
+  { k: 'Closed loop', m: carla.metrics[3] },
 ];
+const cats = Object.keys(CATEGORIES) as Category[];
+const slideCount = WORKS.reduce((n, w) => n + (w.deck.only ? 0 : w.deck.slides), 0);
+const projects = WORKS.filter((w) => w.kind === 'project').length;
 
-const path = [
-  { name: 'Automotive · Control', text: '자동차IT융합전공에서 차량 제어를 배우고, 3인 팀 졸업프로젝트로 차선 유지 제어(LKA)를 구현했습니다.' },
-  { name: 'Computer Vision', text: '자동차 인공지능 수업에서 PyTorch U-Net으로 차선 분할을 만들어 Kaggle에 제출했습니다.' },
-  { name: 'Perception', text: 'CARLA 시뮬레이션에서 YOLO26n 객체 탐지와 차선 분할을 거리·TTC 판단과 차량 제어에 연결했습니다.' },
-  { name: 'Edge AI · NPU', text: '이 모델들을 Furiosa RNGD에 포팅하고 GPU와 같은 입력으로 결과와 지연을 비교했습니다.' },
-  { name: 'Physical AI', text: 'Smart Factory 팀 프로젝트에서 제조 품질관리용 ML(RSW) 모델링을 맡으며 실제 시스템에 가까운 문제로 범위를 넓히는 중입니다.' },
-];
+const gallery = {
+  carla: { img: carlaBrake, alt: 'CARLA 곡선 주행 중 선행 차량을 탐지하고 AEB 제동이 걸린 화면. 탐지 box, 차선 추정선, 지연 · TTC 오버레이', w: workBySlug('carla-npu-autonomous-driving')! },
+  factory: { img: factory, alt: 'Unity로 만든 스마트팩토리 디지털 트윈. 로봇팔이 차체 조립 라인에서 작업하는 장면', w: workBySlug('smart-factory')! },
+  lane: { img: laneOverlay, alt: '고속도로 주행 영상 위에 U-Net 차선 분할 예측을 겹친 validation 프레임', w: workBySlug('lane-segmentation')! },
+  council: { img: council, alt: 'Council Issue Radar 웹 대시보드. 지도와 이슈 근거 패널 (합성 데이터 데모)', w: workBySlug('council-minutes-ai')! },
+  mini: { img: miniCar, alt: 'Raspberry Pi 5와 카메라를 얹은 1/10 스케일 미니카', w: workBySlug('lka-control')! },
+};
+const cap = (w: { year: string; title: string }) => `${w.year} — ${w.title}`;
 
-const projects = [
-  { slug: 'carla-npu-autonomous-driving', title: 'CARLA + Furiosa NPU', kind: '개인 · 설계 · 구현 · 실험', text: '카메라 인지부터 제동 제어까지의 폐루프에서 NPU 추론 결과가 제때 쓰이는지 측정' },
-  { slug: 'council-minutes-ai', title: 'Council Issue Radar', kind: '5인 팀 · Project Lead', text: '외부 전송이 제한된 지방의회 회의록을 로컬 임베딩과 로컬 LLM으로 분석' },
-  { slug: 'port-vessel-matching', title: 'Port Vessel Matching', kind: '3인 팀', text: '표기가 다르고 값이 빠진 입출항 기록을 선박 카탈로그의 선박 하나에 연결' },
-  { slug: 'lane-segmentation', title: 'Lane Segmentation', kind: '개인 · 자동차 인공지능 수업 · Kaggle', text: '주행 영상에서 차선을 분할하는 U-Net과 실패 사례 분석' },
-  { slug: 'lka-control', title: 'LKA Control', kind: '3인 팀 졸업프로젝트 · 구현 주도', text: 'Lateral Offset과 Yaw Error를 함께 줄이는 차선 유지 제어(MATLAB/Simulink)' },
-  { slug: 'smart-factory-npu', title: 'Physical AI Smart Factory', kind: '5인 팀 · RSW ML 모델링', text: '평가 완료·진행 중·최종 목표를 구분해 기록하는 팀 프로젝트', progress: true },
+const edu = [
+  { y: profile.education.status.replace(' 졸업예정', ''), t: `${profile.education.school} ${profile.education.major}`, d: '학사 · 졸업 예정 · 차량 동역학 · 제어, 차량 네트워크, 자율주행 · ADAS' },
+  ...profile.training.slice(0, 1).map((t) => ({ y: t.period, t: t.name.split(' — ')[0], d: `${t.hours ? `${t.hours}시간 · ` : ''}AI Agent, RAG, Furiosa RNGD 컴파일 · 추론 · 서빙` })),
 ];
+const exp = (extras?.other_experience ?? []).filter((e) => e.period).map((e) => ({ y: e.period!, t: e.title }));
 ---
 
 <BaseLayout jsonLd={personLd(Astro.site!, profile)}>
-  <!-- Hero -->
-  <div class="relative">
-    <nav aria-label="바로가기" class="absolute top-1/2 left-6 hidden -translate-y-1/2 xl:block">
-      <ul class="flex rotate-180 flex-col gap-7 text-[12px] text-faint [writing-mode:vertical-rl]">
-        <li><a href={SITE.github} rel="me noopener" class="hover:text-fg">GitHub</a></li>
-        <li><a href="/resume/" class="hover:text-fg">Resume</a></li>
-        <li><a href="/blog/" class="hover:text-fg">Blog</a></li>
-      </ul>
-    </nav>
-  <section class="container-page pt-10 pb-24 sm:pt-16 sm:pb-36 lg:pt-24 lg:pb-48">
-    <div class="grid gap-10 lg:grid-cols-[minmax(0,34rem)_auto] lg:justify-between lg:gap-16">
-      <div>
-        <h1 class="font-display text-[44px] leading-[1.05] font-bold tracking-tight text-fg sm:text-[56px]">KWON JUN</h1>
-        <p class="mt-4 text-[17px] text-faint sm:text-[19px]">권준 · Computer Vision / Perception AI Engineer</p>
-        <p class="mt-8 max-w-md text-[15px] leading-8 text-faint">
-          자동차 제어에서 시작해 Computer Vision, Perception, Edge AI로 일의 범위를 넓혀 왔습니다. 모델을 만드는 데서 끝내지 않고, 실제 시스템 안에서 어떻게 쓰이는지 측정하고 검증합니다.
+  <!-- ═════ HERO : 계기판 패널 ═════ -->
+  <section class="band-dark relative isolate overflow-hidden" aria-labelledby="hero-h">
+    <div class="absolute inset-y-0 right-0 -z-10 w-full lg:w-[62%]">
+      <Image src={carlaRun} alt="" widths={[800, 1300]} sizes="(min-width:1024px) 62vw, 100vw" loading="eager" class="h-full w-full object-cover opacity-55 lg:opacity-80" style="object-position:30% 50%" />
+      <div class="absolute inset-0 bg-gradient-to-r from-[#0b0b0c] via-[#0b0b0c]/70 to-[#0b0b0c]/10"></div>
+      <div class="absolute inset-x-0 bottom-0 h-40 bg-gradient-to-t from-[#0b0b0c] to-transparent"></div>
+    </div>
+
+    <div class="container-page flex min-h-[calc(100svh-5rem)] flex-col pt-10 pb-8 lg:pt-14">
+      <div class="flex items-center justify-between gap-4">
+        <p class="sub-caps">Portfolio · 2026</p>
+        <p class="flex items-center gap-2 font-mono text-[11px] tracking-[0.14em] text-faint uppercase">
+          <span aria-hidden="true" class="relative flex h-2 w-2"><span class="absolute inline-flex h-full w-full animate-ping rounded-full bg-accent-fill opacity-60"></span><span class="relative inline-flex h-2 w-2 rounded-full bg-accent-fill"></span></span>
+          Open to work · {profile.education.status}
         </p>
-        <ul class="mt-10 flex flex-wrap gap-x-12 gap-y-4 text-[17px] text-fg">
-          <li>
-            <a href="/projects/" class="inline-flex items-center gap-3 hover:text-accent">
-              Projects
-              <svg aria-hidden="true" width="30" height="12" viewBox="0 0 30 12" fill="none" stroke="currentColor" stroke-width="1.3"><path d="M0 6h28M23 1l5 5-5 5" /></svg>
-            </a>
-          </li>
-          <li>
-            <a href="/resume/" class="inline-flex items-center gap-3 hover:text-accent">
-              Resume
-              <svg aria-hidden="true" width="30" height="12" viewBox="0 0 30 12" fill="none" stroke="currentColor" stroke-width="1.3"><path d="M0 6h28M23 1l5 5-5 5" /></svg>
-            </a>
-          </li>
+      </div>
+
+      <div class="my-auto py-14">
+        <h1 id="hero-h" class="h-display text-[clamp(2.4rem,7.4vw,6.6rem)] leading-[1.02]">
+          Perception<br /><span class="text-accent">→</span> Action
+        </h1>
+        <p class="mt-8 text-[clamp(1.05rem,1.6vw,1.3rem)] font-bold">권준 · Computer Vision / Physical AI Engineer</p>
+        <p class="mt-4 max-w-xl text-[15px] leading-8 text-muted">
+          자동차 제어에서 출발해 차량 인지, 엣지 추론, 공장 자동화로 범위를 넓혀 왔습니다. 모델 정확도와 함께, 그 결과가 제어기까지 제때 도착하는지를 측정합니다.
+        </p>
+        <ul class="mt-9 flex flex-wrap gap-3">
+          <li><a href="/work/" class="inline-flex items-center gap-2 bg-accent-fill px-6 py-3.5 font-mono text-[12px] tracking-[0.14em] text-white uppercase hover:opacity-90">View work <span aria-hidden="true">→</span></a></li>
+          <li><a href={PORTFOLIO_PDF.href} download={PORTFOLIO_PDF.file} class="inline-flex items-center gap-2 border border-white/60 px-6 py-3.5 font-mono text-[12px] tracking-[0.14em] text-white uppercase hover:bg-white hover:text-black">Portfolio PDF <span aria-hidden="true">↓</span></a></li>
         </ul>
       </div>
-      <div class="lg:justify-self-end">
-        <Image src={photo} alt="권준 프로필 사진" width={160} height={160} loading="eager" class="h-28 w-28 rounded-full border border-line object-cover sm:h-40 sm:w-40" />
+
+      <dl class="grid grid-cols-2 border-t border-line lg:grid-cols-4" aria-label="CARLA × Furiosa RNGD 계측값">
+        {
+          tele.map((t) => (
+            <div class="border-b border-line py-4 pr-4 lg:border-r lg:border-b-0 lg:px-5 lg:first:pl-0">
+              <dt class="sub-caps text-[10px]">{t.k}</dt>
+              <dd>
+                <span class="mt-1 block font-display text-[clamp(1rem,1.8vw,1.45rem)] tabular-nums">{t.m.v}</span>
+                <span class="mt-1 block text-[11px] leading-5 text-faint">{t.m.scope}</span>
+              </dd>
+            </div>
+          ))
+        }
+        <div class="border-b border-line py-4 lg:border-b-0 lg:pl-5">
+          <dt class="sub-caps text-[10px]">Archive</dt>
+          <dd>
+            <span class="mt-1 block font-display text-[clamp(1rem,1.8vw,1.45rem)] tabular-nums">{WORKS.length} works</span>
+            <span class="mt-1 block text-[11px] leading-5 text-faint">{projects} projects · {WORKS.length - projects} studies · 발표자료 {slideCount}장</span>
+          </dd>
+        </div>
+      </dl>
+      <p class="mt-3 text-[11px] text-faint">계측값: CARLA × Furiosa RNGD 개인 프로젝트, CARLA 시뮬레이션 결과</p>
+    </div>
+  </section>
+
+  <!-- ═════ ABOUT ═════ -->
+  <section id="about" class="container-page grid gap-10 py-20 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-20 lg:py-28" aria-labelledby="about-h">
+    <div class="relative">
+      <Image src={photo} alt="권준 프로필 사진" width={560} height={700} class="aspect-[4/5] w-full max-w-md object-cover grayscale-[35%]" />
+      <p class="mt-3 sub-caps">Kwon Jun · 권준</p>
+    </div>
+    <div>
+      <h2 id="about-h" class="h-display text-[clamp(2.2rem,5.4vw,4.6rem)] leading-none">About me</h2>
+      <div class="mt-10 max-w-xl space-y-5 pl-0 text-[17px] leading-9 text-fg lg:pl-16">
+        <p>국민대학교 자동차IT융합전공에서 차량 제어를 배우며 시작했습니다. 차선 유지 제어를 만들다 보니, 제어 성능을 정하는 것은 게인만이 아니라 인지에서 제어까지의 지연이라는 걸 알게 됐습니다.</p>
+        <p class="text-muted">그 뒤로 차선 분할과 객체 탐지 모델을 만들고, Furiosa RNGD NPU로 옮겨 CARLA 폐루프에 넣었습니다. 지금은 공장 디지털 트윈에서 AI가 사람 승인 아래 일하는 구조를 팀과 만들고 있습니다.</p>
+      </div>
+
+      <div class="mt-14 grid gap-12 lg:pl-16">
+        <div>
+          <h3 class="h-display text-[clamp(1.4rem,2.6vw,2rem)]">Education</h3>
+          <ul class="mt-6 space-y-6">
+            {
+              edu.map((e) => (
+                <li class="grid grid-cols-[7rem_minmax(0,1fr)] gap-4">
+                  <span class="pt-0.5 font-mono text-[12px] text-faint">{e.y}</span>
+                  <span>
+                    <span class="block text-[16px] font-bold text-fg">{e.t}</span>
+                    <span class="mt-1 block text-[13px] leading-6 text-faint">{e.d}</span>
+                  </span>
+                </li>
+              ))
+            }
+          </ul>
+        </div>
+        {
+          exp.length > 0 && (
+            <div>
+              <h3 class="h-display text-[clamp(1.4rem,2.6vw,2rem)]">Experience</h3>
+              <ul class="mt-6 space-y-4">
+                {exp.map((e) => (
+                  <li class="grid grid-cols-[7rem_minmax(0,1fr)] gap-4">
+                    <span class="pt-0.5 font-mono text-[12px] text-faint">{e.y}</span>
+                    <span class="text-[16px] text-fg">{e.t}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )
+        }
+        <p class="flex flex-wrap gap-x-8 gap-y-2 font-mono text-[12px] tracking-[0.12em] uppercase">
+          <a href="/resume/" class="text-fg underline decoration-line underline-offset-[6px] hover:decoration-accent-fill">Resume →</a>
+          <a href="/about/" class="text-fg underline decoration-line underline-offset-[6px] hover:decoration-accent-fill">More about →</a>
+        </p>
       </div>
     </div>
   </section>
-  </div>
 
-  <HomeSection label="Now" id="now">
-    <div class="space-y-8 text-[15px] leading-8 text-faint">
-      {now.map((t) => <p>{t}</p>)}
+  <!-- ═════ SELECTED WORK : 에디토리얼 갤러리 ═════ -->
+  <section id="selected" class="border-t border-line" aria-labelledby="sel-h">
+    <div class="container-page py-20 lg:py-28">
+      <div class="grid gap-10 lg:grid-cols-12">
+        <h2 id="sel-h" class="h-display text-[clamp(2.2rem,5.4vw,4.6rem)] leading-[0.98] lg:col-span-6">Selected<br />work</h2>
+        <figure class="lg:col-span-6 lg:row-span-2">
+          <a href={`/work/${gallery.factory.w.slug}/`} class="group block overflow-hidden">
+            <Image src={gallery.factory.img} alt={gallery.factory.alt} widths={[480, 760]} sizes="(min-width:1024px) 40vw, 90vw" class="aspect-[4/5] w-full object-cover transition-transform duration-700 group-hover:scale-[1.03]" style="object-position:35% 50%" />
+          </a>
+          <figcaption class="mt-3 font-mono text-[12px] text-faint">{cap(gallery.factory.w)} · in progress</figcaption>
+        </figure>
+        <figure class="lg:col-span-6 lg:-mt-24 lg:self-end">
+          <a href={`/work/${gallery.carla.w.slug}/`} class="group block overflow-hidden">
+            <Image src={gallery.carla.img} alt={gallery.carla.alt} widths={[600, 1000]} sizes="(min-width:1024px) 50vw, 90vw" class="aspect-[16/10] w-full object-cover transition-transform duration-700 group-hover:scale-[1.03]" />
+          </a>
+          <figcaption class="mt-3 font-mono text-[12px] text-faint">{cap(gallery.carla.w)}</figcaption>
+        </figure>
+      </div>
+
+      <div class="mt-20 grid gap-10 lg:grid-cols-12">
+        <figure class="lg:col-span-4 lg:col-start-2">
+          <a href={`/work/${gallery.lane.w.slug}/`} class="group block overflow-hidden">
+            <Image src={gallery.lane.img} alt={gallery.lane.alt} widths={[420, 640]} sizes="(min-width:1024px) 30vw, 90vw" class="aspect-[16/10] w-full object-cover transition-transform duration-700 group-hover:scale-[1.03]" />
+          </a>
+          <figcaption class="mt-3 font-mono text-[12px] text-faint">{cap(gallery.lane.w)}</figcaption>
+        </figure>
+        <figure class="lg:col-span-4 lg:col-start-9 lg:mt-28">
+          <a href={`/work/${gallery.council.w.slug}/`} class="group block overflow-hidden">
+            <Image src={gallery.council.img} alt={gallery.council.alt} widths={[420, 640]} sizes="(min-width:1024px) 30vw, 90vw" class="aspect-[4/5] w-full object-cover transition-transform duration-700 group-hover:scale-[1.03]" style="object-position:30% 30%" />
+          </a>
+          <figcaption class="mt-3 font-mono text-[12px] text-faint">{cap(gallery.council.w)}</figcaption>
+        </figure>
+        <figure class="lg:col-span-7 lg:-mt-16">
+          <a href={`/work/${gallery.mini.w.slug}/`} class="group block overflow-hidden">
+            <Image src={gallery.mini.img} alt={gallery.mini.alt} widths={[600, 1000]} sizes="(min-width:1024px) 55vw, 90vw" class="aspect-[21/9] w-full object-cover transition-transform duration-700 group-hover:scale-[1.03]" style="object-position:40% 45%" />
+          </a>
+          <figcaption class="mt-3 font-mono text-[12px] text-faint">{cap(gallery.mini.w)} · Raspberry Pi 5 미니카</figcaption>
+        </figure>
+      </div>
+
+      <div class="mt-24 grid gap-10 lg:grid-cols-12 lg:items-center">
+        <blockquote class="lg:col-span-6">
+          <p class="text-[clamp(1.6rem,3.4vw,2.8rem)] leading-[1.35] font-bold text-fg">모델 2 ms가<br />시스템 2 ms는 아니다.</p>
+          <footer class="mt-6 text-[15px] leading-7 text-muted">
+            NPU 연산은 2 ms였지만, 원격 경로를 거친 결과는 제어기가 쓸 때 p95 기준 121–126 ms 전의 장면이었습니다. 그래서 지연을 셋으로 나눠 재고, 헤드라인 수치는 반복 실험으로 다시 확인합니다.
+            <a href={`/work/${carla.slug}/`} class="mt-4 block font-mono text-[12px] tracking-[0.12em] text-accent uppercase hover:text-fg">CARLA × RNGD 결론 →</a>
+          </footer>
+        </blockquote>
+        <div class="lg:col-span-5 lg:col-start-8">
+          <Image src={carlaCurve} alt="CARLA 곡선 구간에서 카메라 차선 인지 결과로 조향하는 장면" widths={[420, 640]} sizes="(min-width:1024px) 34vw, 90vw" class="aspect-[4/5] w-full object-cover" style="object-position:45% 92%" />
+        </div>
+      </div>
     </div>
-  </HomeSection>
+  </section>
 
-  <HomeSection label="Path" id="path">
-    <ol class="space-y-9">
-      {
-        path.map((p) => (
-          <li>
-            <p class="text-[17px] text-fg underline decoration-line underline-offset-[6px]">{p.name}</p>
-            <p class="mt-3 flex gap-3 text-[15px] leading-8 text-faint">
-              <span aria-hidden="true" class="shrink-0 text-faint/70">↳</span>
-              <span>{p.text}</span>
-            </p>
-          </li>
-        ))
-      }
-    </ol>
-  </HomeSection>
+  <!-- ═════ INDEX : 분야별 작업표 ═════ -->
+  <section id="index" class="border-t border-line bg-surface" aria-labelledby="idx-h">
+    <div class="container-page py-20 lg:py-24">
+      <div class="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <h2 id="idx-h" class="h-display text-[clamp(2.2rem,5.4vw,4.6rem)] leading-none">Index</h2>
+          <p class="sub-caps mt-4">{cats.length} fields · {WORKS.length} works · 발표자료 {slideCount}장 전체 공개</p>
+        </div>
+        <a href="/work/" class="font-mono text-[12px] tracking-[0.14em] text-accent uppercase hover:text-fg">All work →</a>
+      </div>
 
-  <HomeSection label="Looking for" id="looking">
-    <div class="space-y-8 text-[15px] leading-8 text-faint">
-      <p>Computer Vision / Perception AI 엔지니어로 일하고 싶습니다. 자율주행, Physical AI, Edge AI 분야에서 모델을 만들고 실제 시스템에 연결해, 측정하고 검증하는 일을 하고 싶습니다.</p>
-      <p>점수가 높은 모델보다, 그 결과가 시스템 안에서 어떻게 쓰이는지 끝까지 확인하는 팀에서 일하고 싶습니다.</p>
+      <ol class="mt-12 border-t border-fg">
+        {
+          cats.map((c) => (
+            <li class="grid gap-4 border-b border-line py-6 lg:grid-cols-[4rem_18rem_minmax(0,1fr)] lg:items-baseline lg:gap-8">
+              <span class="font-mono text-[13px] text-accent">{CATEGORIES[c].no}</span>
+              <a href={`/work/#${c}`} class="group">
+                <span class="block font-display text-[18px] text-fg uppercase group-hover:text-accent">{CATEGORIES[c].en}</span>
+                <span class="mt-1 block text-[13px] text-faint">{CATEGORIES[c].ko}</span>
+              </a>
+              <ul class="flex flex-wrap gap-x-8 gap-y-3">
+                {worksIn(c).map((w) => (
+                  <li>
+                    <a href={`/work/${w.slug}/`} class="group inline-flex items-baseline gap-2">
+                      <span class="text-[16px] font-semibold text-fg group-hover:text-accent">{w.title}</span>
+                      <span class="font-mono text-[11px] text-faint">{w.kind === 'study' ? w.period : w.year}</span>
+                      {w.ongoing && <span class="font-mono text-[10px] text-accent">● NOW</span>}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </li>
+          ))
+        }
+      </ol>
     </div>
-  </HomeSection>
+  </section>
 
-  <HomeSection label="Works" id="works">
-    <ol class="space-y-14">
-      {
-        projects.map((p, i) => (
-          <li class="grid grid-cols-[3.5rem_minmax(0,1fr)] gap-x-5 sm:grid-cols-[5.5rem_minmax(0,1fr)]">
-            <span aria-hidden="true" class="font-display text-[34px] leading-none font-light text-faint sm:text-[44px]">{String(i + 1).padStart(2, '0')}</span>
-            <div>
-              <h3 class="text-[18px] font-bold text-fg">
-                <a href={`/projects/${p.slug}/`} class="hover:text-accent">{p.title}</a>
-                {p.progress && <span class="ml-2 whitespace-nowrap align-middle text-[11px] font-medium tracking-wider text-accent">IN PROGRESS</span>}
-              </h3>
-              <p class="mt-1 text-[13px] text-faint">{p.kind}</p>
-              <p class="mt-3 text-[15px] leading-7 text-faint">{p.text}</p>
-              <p class="mt-3">
-                <a href={`/projects/${p.slug}/`} class="inline-flex items-center gap-2 text-[14px] text-fg underline decoration-line underline-offset-[6px] hover:decoration-fg">프로젝트 보기 <span aria-hidden="true">→</span></a>
-              </p>
-            </div>
-          </li>
-        ))
-      }
-    </ol>
-    <p class="mt-14"><a href="/projects/" class="text-[15px] text-fg underline decoration-line underline-offset-[6px] hover:decoration-fg">전체 프로젝트</a></p>
-  </HomeSection>
-
-  <HomeSection label="Contact" id="contact">
-    <a href={`mailto:${SITE.email}`} class="font-display text-[clamp(1.25rem,3.4vw,2.4rem)] leading-tight [overflow-wrap:anywhere] text-faint hover:text-fg">{SITE.email}</a>
-    <p class="mt-4 text-[13px] text-faint">*채용, 프로젝트, 기술 이야기 모두 이메일로 연락 주세요.</p>
-    <p class="mt-8 flex gap-x-8 text-[15px] text-fg">
-      <a href={SITE.github} rel="me noopener" class="underline decoration-line underline-offset-[6px] hover:decoration-fg">GitHub</a>
-      <a href="/resume/" class="underline decoration-line underline-offset-[6px] hover:decoration-fg">Resume</a>
-    </p>
-  </HomeSection>
+  <!-- ═════ CONTACT : 검정 분할 ═════ -->
+  <section id="contact" class="band-dark -mb-24 grid lg:grid-cols-2" aria-labelledby="contact-h">
+    <div class="container-page flex flex-col justify-between gap-16 py-20 lg:mx-0 lg:max-w-none lg:py-24 lg:pr-16">
+      <div>
+        <p class="font-display text-[15px]">Kwon Jun</p>
+        <h2 id="contact-h" class="h-display mt-8 text-[clamp(2.6rem,6.4vw,5.4rem)] leading-[0.98]">Get in<br />touch</h2>
+      </div>
+      <dl class="grid max-w-md gap-7 lg:ml-auto lg:w-full">
+        <div>
+          <dt class="text-[19px]">Email</dt>
+          <dd class="mt-1"><a href={`mailto:${SITE.email}`} class="text-[15px] text-muted hover:text-white">{SITE.email}</a></dd>
+        </div>
+        <div>
+          <dt class="text-[19px]">GitHub</dt>
+          <dd class="mt-1"><a href={SITE.github} rel="me noopener" class="text-[15px] text-muted hover:text-white">{SITE.github.replace('https://', '')}</a></dd>
+        </div>
+        <div>
+          <dt class="text-[19px]">Resume</dt>
+          <dd class="mt-1 flex flex-wrap gap-x-5 text-[15px] text-muted">
+            <a href="/resume/" class="hover:text-white">웹 이력서</a>
+            <a href={PORTFOLIO_PDF.href} download={PORTFOLIO_PDF.file} class="hover:text-white">포트폴리오 PDF ↓</a>
+          </dd>
+        </div>
+        <p class="mt-4 font-mono text-[12px] tracking-[0.16em] text-white uppercase">Open to work · Mobility · Physical AI</p>
+      </dl>
+    </div>
+    <div class="relative min-h-[22rem] lg:min-h-0">
+      <Image src={laneInput} alt="" widths={[640, 1000]} sizes="(min-width:1024px) 50vw, 100vw" class="absolute inset-0 h-full w-full object-cover opacity-70 grayscale" />
+    </div>
+  </section>
 </BaseLayout>
