@@ -50,7 +50,7 @@ for (const x of ['sitemap-0.xml', 'rss.xml']) {
 
 // 2. git 추적 파일 (이 검사 스크립트와 내부 표시를 걸러내는 코드 자체는 예외)
 // 의도된 위치: 누출 검사 패턴 자체, 공개 투영기의 기본 입력 경로(../career-private), 미확인 값을 숨기는 필터, .gitignore 차단 규칙
-const ALLOW = new Set(['scripts/check-release.mjs', 'scripts/build-public-data.mjs', 'src/lib/career.ts', '.gitignore']);
+const ALLOW = new Set(['scripts/check-release.mjs', 'scripts/content-consistency-check.mjs', 'scripts/build-public-data.mjs', 'src/lib/career.ts', '.gitignore']);
 const tracked = execSync('git ls-files', { cwd: ROOT, encoding: 'utf8' }).split('\n').filter((f) => f && (TEXT.test(f) || /\.(ts|mjs|astro|mdx?|ya?ml|md)$/.test(f) || /(^|\/)\.git(ignore|attributes)$/.test(f)));
 for (const f of tracked) {
   if (ALLOW.has(f) || !existsSync(join(ROOT, f))) continue;
