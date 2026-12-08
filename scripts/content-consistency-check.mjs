@@ -23,8 +23,13 @@ const MUST = {
   '/projects/lane-segmentation/index.html': ['0.69166', '0.75676'],
   '/projects/lka-control/index.html': ['+10.67', '13.64', '+5.53', '4.64', '졸업프로젝트', 'Raspberry Pi 5'],
   '/projects/smart-factory-npu/index.html': ['CURRENT', 'IN PROGRESS', 'FINAL TARGET', '채택 모델 0개', 'RSW', '12'],
-  '/resume/index.html': ['Furiosa RNGD NPU Inference / Serving Path', 'Furiosa NPU Serving Study (학습 기록)', 'Technical Paper Study', 'Computer Vision', 'Models', 'Evaluation', 'Edge AI / Inference', 'Programming / Frameworks', 'Development', '2027.02 졸업예정', 'Computer Vision / Perception AI Engineer', 'Physical AI Smart Factory'],
-  '/index.html': ['Computer Vision / Perception AI Engineer', 'Looking for', 'Smart Factory', 'IN PROGRESS'],
+  '/resume/index.html': ['Furiosa RNGD NPU Inference / Serving Path', 'Furiosa NPU Serving Study (학습 기록)', 'Technical Paper Study', 'Computer Vision', 'Models', 'Evaluation', 'Edge AI / Inference', 'Programming / Frameworks', 'Development', '2027.02 졸업예정', 'Computer Vision / Physical AI Engineer', 'Physical AI Smart Factory'],
+  '/index.html': ['Computer Vision / Physical AI Engineer', 'About me', 'Selected', 'Index', 'Smart Factory', '시뮬레이션'],
+  // Work 허브 (v4): 발표자료 기준 수치와 재검증된 CARLA 헤드라인
+  '/work/carla-npu-autonomous-driving/index.html': ['4.47', '−2.02', '121–126', 'N=10', '실차 미검증'],
+  '/work/council-minutes-ai/index.html': ['0.8969', '0.8814', 'Qwen3:8b', '6인 팀'],
+  '/work/port-vessel-matching/index.html': ['0.9951', '0.8870', '0.6811', '리더보드 기록 아님'],
+  '/work/smart-factory/index.html': ['IN PROGRESS', '채택 모델 0개'],
 };
 for (const [page, needles] of Object.entries(MUST)) {
   const t = pages[page] ? strip(pages[page]) : '';
@@ -33,9 +38,9 @@ for (const [page, needles] of Object.entries(MUST)) {
 }
 
 // 2. 직무명 일치: <title>, description, JSON-LD jobTitle, og:image:alt
-const ROLE = 'Computer Vision / Perception AI Engineer';
+const ROLE = 'Computer Vision / Physical AI Engineer';
 const home = pages['/index.html'] ?? '';
-check(/<title>[^<]*Computer Vision[^<]*Perception AI Engineer/.test(home), 'Home <title> 직무명');
+check(/<title>[^<]*Computer Vision[^<]*Physical AI Engineer/.test(home), 'Home <title> 직무명');
 check(home.includes(`"jobTitle":"${ROLE}"`), 'JSON-LD jobTitle');
 check(home.includes(`KWON JUN · ${ROLE}`), 'og:image:alt');
 
@@ -47,22 +52,21 @@ check(home.includes(`KWON JUN · ${ROLE}`), 'og:image:alt');
   for (const good of ['Object Detection', 'Semantic Segmentation', 'YOLO26n', 'LightGBM', 'Remote Inference', 'Regression Testing']) check(sk.includes(good), `Skills에 "${good}" 없음`);
 }
 
-// 2c. Home v2: 프로젝트 이미지·성능 숫자 금지, 프로필 사진 1장만
+// 2c. Home v4: 계측 수치는 측정 범위와 함께, 프로필 사진 포함, 상투 표현 금지
 {
   const raw = pages['/index.html'] ?? '';
-  const imgs = [...raw.matchAll(/<img[^>]*>/g)].map((m) => m[0]);
-  check(imgs.length === 1 && /프로필 사진/.test(imgs[0]), `Home 이미지는 프로필 사진 1장이어야 함 (현재 ${imgs.length}장)`);
+  check(/<img[^>]*프로필 사진/.test(raw), 'Home 프로필 사진 없음');
   const body = strip(raw.slice(raw.indexOf('<main')));
-  for (const re of [/\d+(\.\d+)?\s?(ms|m|km\/h|%)/, /0\.\d{3,}/, /nDCG|Recall|IoU|Dice|p95|Top-1/i, /13\.7|2\.1\s?m|0\.8969|0\.9951/])
-    check(!re.test(body), `Home에 성능 숫자 패턴 ${re} 발견`);
+  check(body.includes('CARLA 시뮬레이션 결과'), 'Home 계측값 출처(시뮬레이션) 표기 없음');
+  check(!/13\.7\s?m\s?→\s?2\.1/.test(body), 'Home에 재검증 전 CARLA 헤드라인');
   for (const w of ['열정적', '끊임없이', '융합형', '뛰어난', '꿈꾸는', '신입', '지망생']) check(!body.includes(w), `Home 상투/낮춤 표현 "${w}"`);
 }
 
-// 3. 금지어
+// 3. 금지어 (901,358 · 90만은 최종 의정이슈레이더 발표자료의 검색 깔때기 값이라 2026-12-09 제외)
 const FORBIDDEN = [
   'Production NPU Serving', 'Production Deployment', 'Large-scale Serving', 'Real-world Serving Infrastructure', 'High-availability Serving',
   'Research Experience', 'Unity 6', 'URP', 'TOEIC', '토익', 'Arduino', 'Hailo', '010-', '학번', '4학년', 'Mobility AI · Physical AI Engineer',
-  '열화상', 'thermal', 'leak', '누수 센서', '1280×720', '0.69043', '0.75864', '901,358', '438,708', '586 ms', '90만', '원인 확정', '진짜 원인', '약 90 ms',
+  '열화상', 'thermal', 'leak', '누수 센서', '1280×720', '0.69043', '0.75864', '438,708', '586 ms', '원인 확정', '진짜 원인', '약 90 ms',
 ];
 for (const w of FORBIDDEN) check(!text.includes(w), `금지어 "${w}" 발견`);
 // 개인 기여 % 표기 (예: "기여도 60%")
