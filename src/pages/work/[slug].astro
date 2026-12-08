@@ -1,0 +1,218 @@
+---
+/** Work 상세: 질문 → 핵심 수치 → 개요 → 접근 → 하이라이트 슬라이드 → 결과 · 한계 → 전체 발표자료 */
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import DeckViewer from '../../components/work/DeckViewer.astro';
+import { CATEGORIES, WORKS, slideSrc, type Work } from '../../data/works';
+
+export function getStaticPaths() {
+  return WORKS.map((w, i) => ({ params: { slug: w.slug }, props: { work: w, prev: WORKS[i - 1], next: WORKS[i + 1] } }));
+}
+interface Props {
+  work: Work;
+  prev?: Work;
+  next?: Work;
+}
+const { work: w, prev, next } = Astro.props;
+const cat = CATEGORIES[w.category];
+const slides = w.deck.only ?? Array.from({ length: w.deck.slides }, (_, i) => i + 1);
+const meta = [
+  { k: 'Period', v: w.period },
+  { k: 'Team', v: w.team },
+  { k: 'Role', v: w.role },
+  { k: w.status ? 'Status' : 'Context', v: w.status ?? w.context },
+].filter((m) => m.v);
+const GRID: Record<number, string> = { 1: '', 2: 'sm:grid-cols-2', 3: 'sm:grid-cols-3', 4: 'sm:grid-cols-2 lg:grid-cols-4', 5: 'sm:grid-cols-2 lg:grid-cols-5' };
+---
+
+<BaseLayout title={`${w.title} — ${w.ko}`} description={w.oneLine} ogType="article">
+  <article>
+    <!-- HEADER -->
+    <header class="container-page pt-12 lg:pt-16">
+      <nav aria-label="경로" class="sub-caps">
+        <a href="/work/" class="hover:text-fg">Work</a>
+        <span aria-hidden="true"> / </span>
+        <a href={`/work/#${w.category}`} class="hover:text-fg"><span class="text-accent">{cat.no}</span> {cat.en}</a>
+      </nav>
+      <h1 class="h-display mt-6 max-w-5xl text-[clamp(2rem,5.6vw,4.4rem)] leading-[1.02]">{w.title}</h1>
+      <p class="mt-4 text-[clamp(1.1rem,2vw,1.4rem)] font-bold text-fg">
+        {w.ko}
+        {w.ongoing && <span class="ml-2 align-middle bg-accent-fill px-2 py-1 font-mono text-[10px] font-normal tracking-[0.14em] text-white">IN PROGRESS</span>}
+      </p>
+      <p class="mt-5 max-w-3xl text-[16px] leading-8 text-muted">{w.oneLine}</p>
+
+      <dl class="mt-10 grid border-y border-line sm:grid-cols-2 lg:grid-cols-4">
+        {
+          meta.map((m) => (
+            <div class="border-b border-line py-4 last:border-b-0 sm:odd:border-r sm:odd:pr-6 sm:even:pl-6 lg:border-r lg:border-b-0 lg:px-6 lg:first:pl-0 lg:last:border-r-0">
+              <dt class="sub-caps text-[10px]">{m.k}</dt>
+              <dd class="mt-1 text-[14px] text-fg">{m.v}</dd>
+            </div>
+          ))
+        }
+      </dl>
+      <ul class="mt-5 flex flex-wrap gap-1.5" aria-label="주요 기술">
+        {w.tags.map((t) => <li class="border border-line px-2 py-0.5 font-mono text-[11px] text-muted">{t}</li>)}
+      </ul>
+    </header>
+
+    <!-- COVER + QUESTION -->
+    <section class="container-page mt-12 grid gap-10 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] lg:items-center">
+      <a href="#deck" data-goto={slides[0]} class="block border border-line bg-band">
+        <img src={slideSrc(w.deck.id, slides[0])} alt={`${w.title} 발표자료 표지`} width="1280" height="720" class="block aspect-video w-full object-cover" />
+      </a>
+      <div>
+        <p class="label-col">Question</p>
+        <p class="mt-4 text-[clamp(1.25rem,2.2vw,1.65rem)] leading-[1.5] font-bold text-fg">“{w.question}”</p>
+      </div>
+    </section>
+
+    <!-- KEY NUMBERS -->
+    <section class="container-page mt-16" aria-labelledby="num-h">
+      <h2 id="num-h" class="sub-caps">Key numbers · 측정 범위 함께 표기</h2>
+      <ul class:list={['mt-4 grid border-t border-l border-line', GRID[Math.min(w.metrics.length, 5)]]}>
+        {
+          w.metrics.map((m) => (
+            <li class="border-r border-b border-line bg-surface p-5">
+              <p class="font-display text-[clamp(1.05rem,1.7vw,1.35rem)] leading-tight text-accent tabular-nums">{m.v}</p>
+              <p class="mt-3 text-[13px] font-semibold text-fg">{m.l}</p>
+              {m.scope && <p class="mt-1 text-[12px] leading-5 text-faint">{m.scope}</p>}
+            </li>
+          ))
+        }
+      </ul>
+    </section>
+
+    <!-- OVERVIEW + APPROACH -->
+    <section class="container-page mt-20 grid gap-12 lg:grid-cols-[16rem_minmax(0,1fr)]" aria-labelledby="ov-h">
+      <h2 id="ov-h" class="h-display text-[20px]">Overview</h2>
+      <div class="max-w-3xl space-y-5 text-[16px] leading-8 text-muted">
+        {w.overview.map((p) => <p>{p}</p>)}
+      </div>
+    </section>
+
+    <section class="container-page mt-16 grid gap-12 lg:grid-cols-[16rem_minmax(0,1fr)]" aria-labelledby="ap-h">
+      <h2 id="ap-h" class="h-display text-[20px]">Approach</h2>
+      <ol class="grid gap-x-10 gap-y-8 md:grid-cols-2">
+        {
+          w.approach.map((s, i) => (
+            <li class="border-t border-fg pt-4">
+              <p class="font-mono text-[11px] text-accent">{String(i + 1).padStart(2, '0')}</p>
+              <h3 class="mt-1 text-[17px] font-bold text-fg">{s.t}</h3>
+              <p class="mt-2 text-[14px] leading-7 text-muted">{s.d}</p>
+            </li>
+          ))
+        }
+      </ol>
+    </section>
+
+    <!-- HIGHLIGHTS -->
+    <section class="container-page mt-20" aria-labelledby="hl-h">
+      <div class="flex items-end justify-between gap-4">
+        <h2 id="hl-h" class="h-display text-[20px]">Highlights</h2>
+        <p class="sub-caps hidden sm:block">클릭하면 아래 발표자료에서 열립니다</p>
+      </div>
+      <ul class="mt-6 grid gap-x-6 gap-y-8 sm:grid-cols-2 lg:grid-cols-3">
+        {
+          w.highlights.map((h) => (
+            <li>
+              <a href="#deck" data-goto={h.n} class="group block">
+                <span class="block overflow-hidden border border-line bg-band">
+                  <img src={slideSrc(w.deck.id, h.n)} alt={h.cap} width="1280" height="720" loading="lazy" decoding="async" class="block aspect-video w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]" />
+                </span>
+                <span class="mt-3 flex gap-3 text-[13px] leading-6 text-fg">
+                  <span class="font-mono text-faint tabular-nums">{String(h.n).padStart(2, '0')}</span>
+                  <span class="group-hover:text-accent">{h.cap}</span>
+                </span>
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+    </section>
+
+    <!-- RESULTS / LIMITS -->
+    <section class="container-page mt-20 grid gap-10 border-y border-line py-12 md:grid-cols-2" aria-label="결과와 한계">
+      <div>
+        <h2 class="h-display text-[20px]">Results</h2>
+        <ul class="mt-5 space-y-3 text-[15px] leading-7 text-fg">
+          {
+            w.results.map((r) => (
+              <li class="flex gap-3">
+                <span aria-hidden="true" class="mt-[0.7em] h-1.5 w-1.5 shrink-0 bg-accent-fill" />
+                {r}
+              </li>
+            ))
+          }
+        </ul>
+      </div>
+      <div>
+        <h2 class="h-display text-[20px]">Limits</h2>
+        <ul class="mt-5 space-y-3 text-[15px] leading-7 text-muted">
+          {
+            w.limits.map((r) => (
+              <li class="flex gap-3">
+                <span aria-hidden="true" class="mt-[0.55em] h-2 w-2 shrink-0 border border-dashed border-faint" />
+                {r}
+              </li>
+            ))
+          }
+        </ul>
+      </div>
+    </section>
+
+    {
+      w.lesson && (
+        <section class="container-page mt-16">
+          <p class="max-w-4xl text-[clamp(1.4rem,3vw,2.2rem)] leading-[1.4] font-bold text-fg">
+            {w.lesson}
+          </p>
+        </section>
+      )
+    }
+
+    <!-- FULL DECK -->
+    <div class="container-page mt-20">
+      <DeckViewer deck={w.deck.id} slides={slides} title={w.title} pdf={{ href: `/decks/${w.deck.id}.pdf`, file: w.deck.file }} />
+    </div>
+
+    <!-- LINKS -->
+    {
+      (w.caseHref || w.links) && (
+        <section class="container-page mt-14 flex flex-wrap gap-3" aria-label="관련 링크">
+          {w.caseHref && (
+            <a href={w.caseHref} class="inline-flex items-center gap-2 bg-fg px-5 py-3 font-mono text-[11px] tracking-[0.14em] text-bg uppercase hover:opacity-85">
+              Engineering notes <span aria-hidden="true">→</span>
+            </a>
+          )}
+          {w.links?.map((l) => (
+            <a href={l.href} rel="noopener" class="inline-flex items-center gap-2 border border-fg px-5 py-3 font-mono text-[11px] tracking-[0.14em] text-fg uppercase hover:bg-fg hover:text-bg">
+              {l.label} <span aria-hidden="true">↗</span>
+            </a>
+          ))}
+        </section>
+      )
+    }
+
+    <!-- PREV / NEXT -->
+    <nav aria-label="다른 작업" class="container-page mt-20 grid border-t border-line sm:grid-cols-2">
+      {
+        prev ? (
+          <a href={`/work/${prev.slug}/`} class="group border-b border-line py-6 sm:border-r sm:border-b-0 sm:pr-6">
+            <span class="sub-caps">← Previous</span>
+            <span class="mt-2 block font-display text-[16px] text-fg uppercase group-hover:text-accent">{prev.title}</span>
+          </a>
+        ) : (
+          <span />
+        )
+      }
+      {
+        next && (
+          <a href={`/work/${next.slug}/`} class="group py-6 text-right sm:pl-6">
+            <span class="sub-caps">Next →</span>
+            <span class="mt-2 block font-display text-[16px] text-fg uppercase group-hover:text-accent">{next.title}</span>
+          </a>
+        )
+      }
+    </nav>
+  </article>
+</BaseLayout>

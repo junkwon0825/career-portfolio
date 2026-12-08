@@ -1,0 +1,116 @@
+---
+/**
+ * 발표자료 전체 슬라이드 뷰어. JS 없이도 첫 장과 썸네일 링크가 보이고,
+ * JS가 있으면 이전/다음 버튼 · 방향키 · 썸네일 클릭으로 넘긴다. 하이라이트의 [data-goto]도 여기로 연결된다.
+ */
+import { slideSrc } from '../../data/works';
+
+interface Props {
+  deck: string;
+  slides: number[];
+  title: string;
+  pdf: { href: string; file: string };
+}
+const { deck, slides, title, pdf } = Astro.props;
+const first = slides[0];
+---
+
+<section id="deck" class="scroll-mt-20" aria-labelledby="deck-h" data-deck-viewer data-deck={deck} data-slides={slides.join(',')}>
+  <div class="flex flex-wrap items-end justify-between gap-4">
+    <div>
+      <p class="sub-caps">Full deck · {slides.length} slides</p>
+      <h2 id="deck-h" class="h-display mt-2 text-[clamp(1.4rem,3vw,2.2rem)]">Presentation</h2>
+    </div>
+    <a href={pdf.href} download={pdf.file} class="inline-flex items-center gap-2 border border-fg px-4 py-2.5 font-mono text-[11px] tracking-[0.14em] text-fg uppercase hover:bg-fg hover:text-bg">
+      PDF 다운로드 <span aria-hidden="true">↓</span>
+    </a>
+  </div>
+
+  <div class="relative mt-6 border border-line bg-band">
+    <img
+      data-deck-main
+      src={slideSrc(deck, first)}
+      alt={`${title} 발표자료 ${first}번 슬라이드`}
+      width="1280"
+      height="720"
+      loading="lazy"
+      decoding="async"
+      class="block aspect-video w-full object-contain"
+    />
+    <div class="flex items-center justify-between gap-3 border-t border-line bg-surface px-3 py-2">
+      <button type="button" data-deck-prev class="h-9 px-3 font-mono text-[12px] text-fg hover:text-accent disabled:opacity-30" aria-label="이전 슬라이드">← PREV</button>
+      <p class="font-mono text-[12px] text-faint tabular-nums" aria-live="polite"><span data-deck-index class="text-fg">01</span> / {String(slides.length).padStart(2, '0')}</p>
+      <button type="button" data-deck-next class="h-9 px-3 font-mono text-[12px] text-fg hover:text-accent disabled:opacity-30" aria-label="다음 슬라이드">NEXT →</button>
+    </div>
+  </div>
+
+  <ol class="deck-thumbs mt-3 flex gap-2 overflow-x-auto pb-2" aria-label="슬라이드 목록">
+    {
+      slides.map((n, i) => (
+        <li class="shrink-0">
+          <a
+            href={slideSrc(deck, n)}
+            data-deck-thumb={i}
+            aria-current={i === 0 ? 'true' : undefined}
+            class="block w-28 border border-line opacity-70 transition-opacity hover:opacity-100 aria-[current=true]:opacity-100 sm:w-32"
+          >
+            <img src={slideSrc(deck, n, true)} alt={`${n}번 슬라이드`} width="320" height="180" loading="lazy" decoding="async" class="block aspect-video w-full object-cover" />
+          </a>
+        </li>
+      ))
+    }
+  </ol>
+  <p class="mt-1 text-[12px] text-faint">← → 방향키로도 넘길 수 있습니다. 슬라이드는 PDF와 같은 내용입니다.</p>
+</section>
+
+<script>
+  document.querySelectorAll<HTMLElement>('[data-deck-viewer]').forEach((root) => {
+    const deck = root.dataset.deck!;
+    const slides = root.dataset.slides!.split(',').map(Number);
+    const main = root.querySelector<HTMLImageElement>('[data-deck-main]')!;
+    const idx = root.querySelector<HTMLElement>('[data-deck-index]')!;
+    const prev = root.querySelector<HTMLButtonElement>('[data-deck-prev]')!;
+    const next = root.querySelector<HTMLButtonElement>('[data-deck-next]')!;
+    const thumbs = [...root.querySelectorAll<HTMLAnchorElement>('[data-deck-thumb]')];
+    const src = (n: number) => `/decks/${deck}/${String(n).padStart(2, '0')}.webp`;
+    let cur = 0;
+    const show = (i: number, scrollThumb = true) => {
+      cur = Math.max(0, Math.min(slides.length - 1, i));
+      main.src = src(slides[cur]);
+      main.alt = main.alt.replace(/\d+번 슬라이드/, `${slides[cur]}번 슬라이드`);
+      idx.textContent = String(cur + 1).padStart(2, '0');
+      prev.disabled = cur === 0;
+      next.disabled = cur === slides.length - 1;
+      thumbs.forEach((t, j) => (j === cur ? t.setAttribute('aria-current', 'true') : t.removeAttribute('aria-current')));
+      if (scrollThumb) thumbs[cur]?.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'smooth' });
+      const pre = new Image();
+      if (cur + 1 < slides.length) pre.src = src(slides[cur + 1]);
+    };
+    prev.addEventListener('click', () => show(cur - 1));
+    next.addEventListener('click', () => show(cur + 1));
+    thumbs.forEach((t, j) =>
+      t.addEventListener('click', (e) => {
+        e.preventDefault();
+        show(j);
+      }),
+    );
+    root.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowLeft') show(cur - 1);
+      if (e.key === 'ArrowRight') show(cur + 1);
+    });
+    root.tabIndex = -1;
+    // 페이지 안 하이라이트 → 뷰어 해당 장으로
+    document.querySelectorAll<HTMLAnchorElement>('[data-goto]').forEach((a) =>
+      a.addEventListener('click', (e) => {
+        const n = Number(a.dataset.goto);
+        const j = slides.indexOf(n);
+        if (j < 0) return;
+        e.preventDefault();
+        show(j);
+        root.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        root.focus({ preventScroll: true });
+      }),
+    );
+    show(0, false);
+  });
+</script>

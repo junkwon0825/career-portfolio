@@ -15,7 +15,7 @@ import BarPair from '../../components/case/BarPair.astro';
 
 ## 01. 개요
 
-2026 DATA·AI 분석 경진대회(주관 KISTI, 정책지정 문제 국회도서관)에 5인 팀으로 참가해 만든 시스템입니다. 광역 지방의회 회의록에서 주요 정책 이슈를 탐색하고, 제공 데이터 범위 안에서 그 이슈가 언제 처음 등장했고 다른 의회로 어떻게 이어졌으며 앞으로 계속 논의될지를 원문 근거와 함께 보여줍니다.
+국회도서관 2026 DATA·AI 분석 경진대회에 6인 팀으로 참가해 만든 시스템입니다. 광역 지방의회 회의록에서 주요 정책 이슈를 탐색하고, 제공 데이터 범위 안에서 그 이슈가 언제 처음 등장했고 다른 의회로 어떻게 이어졌으며 앞으로 계속 논의될지를 원문 근거와 함께 보여줍니다.
 
 > 이 프로젝트에서 가장 중요하게 본 것은 생성 모델이 아니라 검색이었습니다. LLM이 무엇을 말하든, 근거로 가져온 회의록이 맞아야 답이 맞기 때문입니다.
 
@@ -24,8 +24,8 @@ import BarPair from '../../components/case/BarPair.astro';
   items={[
     { value: '≈2.05M', label: 'Cleaned rows', note: '정제 후 canonical rows 2,057,214', hot: true },
     { value: '0.8969', label: 'Embedding Candidate Selection', note: 'Arctic 계열 nDCG@10 (후보 선정 단계 지표, 최종 시스템 성능 아님)' },
-    { value: '6종', label: '로컬 LLM 후보 비교', note: 'SKT A.X 4.0 Light 7B 선정' },
-    { value: '5인 팀', label: 'Project Lead', note: '직접 구현 범위는 03에서 구분' },
+    { value: '6종', label: '로컬 LLM 후보 비교', note: '최종 서비스는 Ollama qwen3:8b' },
+    { value: '6인 팀', label: 'Project Lead', note: '직접 구현 범위는 03에서 구분' },
   ]}
 />
 
@@ -56,7 +56,7 @@ import BarPair from '../../components/case/BarPair.astro';
     { label: 'Cleaning / Chunking', sub: '정제 · 메타데이터 표준화 · 부모–자식 청킹' },
     { label: 'Embedding Evaluation', sub: 'Arctic vs KURE 후보 비교로 선정', hot: true },
     { label: 'Vector Search', sub: 'FAISS · ChromaDB · pgvector 비교 → pgvector Dense + BM25 → RRF', hot: true },
-    { label: 'Local LLM', sub: '6종 비교 → SKT A.X 4.0 Light 7B', hot: true },
+    { label: 'Local LLM', sub: '6종 비교 → Ollama qwen3:8b', hot: true },
     { label: 'Analysis', sub: 'Union-Find 이슈 군집 · 타임라인 · 근거 설명', hot: true },
   ]}
 />
@@ -79,7 +79,7 @@ import BarPair from '../../components/case/BarPair.astro';
     { label: 'BGE Cross-Encoder', sub: 'reranking · 중복 제거' },
     { label: 'Issue Clustering', sub: '코사인 유사도 + Union-Find', tone: 'hot' },
     { label: 'Timeline / Forecast', sub: '최초 관측 · 후속 흐름 · 전망' },
-    { label: 'Local LLM Agent', sub: 'SKT A.X 4.0 Light 7B', tone: 'hot' },
+    { label: 'Local LLM Agent', sub: 'Ollama qwen3:8b', tone: 'hot' },
     { label: 'Streamlit', sub: '지도 · 타임라인 · 챗봇' },
   ]}
 />
@@ -117,7 +117,7 @@ LLM은 맨 끝에 있습니다. 검색·군집·예측 결과와 원문 근거�
 
 한국어 로컬 LLM 6종에 같은 검색 근거 6건과 질문 8개를 넣었습니다. 질문 하나는 존재하지 않는 "화성 이주민 조례"를 묻는 미끼였습니다.
 
-같은 6종 후보 가운데 A.X 4.0 Light 7B(SKT)를 선정했습니다. 근거가 없는 질문(미끼)에는 근거 부족으로 답해야 하는지를 함께 보았고, 일부 작은 모델은 미끼 질문에 그럴듯한 내용을 만들어냈다고 기록했습니다. 모델별 응답 시간·인용 수치는 이 페이지에서 제외했습니다.
+최종 서비스에는 Ollama의 qwen3:8b를 썼습니다(최종 발표자료 기준). 근거가 없는 질문(미끼)에는 근거 부족으로 답해야 하는지를 함께 보았고, 일부 작은 모델은 미끼 질문에 그럴듯한 내용을 만들어냈다고 기록했습니다. 모델별 응답 시간·인용 수치는 이 페이지에서 제외했습니다.
 
 Ollama 기본 옵션 기준입니다. 작은 모델 두 개는 빨랐지만 미끼 질문에 그럴듯한 금액을 만들어냈습니다. 이 결과 때문에 LLM에게 판단을 맡기지 않고, 검색된 근거 범위 안에서 설명만 하도록 역할을 좁혔습니다.
 

@@ -113,8 +113,9 @@ projects:
     metric_scope: 시뮬레이션·오프라인 벤치마크. 실차 안전성 의미 없음 (README에 명시)
     failures:
       - >-
-        50 km/h 곡선 + 선행차 급제동 시나리오에서 최소 제동 여유가 로컬 GPU 13.7 m, 원격 RNGD 2.1 m. 원인은 AEB parameter가 아니라 원격 NPU 경로의 데이터 노후화(탐지
-        data age p95 121–126 ms vs GPU 30 ms). 충돌은 아니지만 여유가 크게 줄어듦. 후속 과제: NPU 로컬 배치 (README Future Work)
+        50 km/h 곡선 + 선행차 급제동 시나리오의 첫 기록(N=1)에서 최소 제동 여유가 로컬 GPU 13.7 m, 원격 RNGD 2.1 m. 반복 실험 기준선은 4.47 ± 0.55 m (N=10)였고,
+        원격 경로 조건(결과 age 증가·갱신율 저하)을 GPU에서 재현하면 −2.02 m (95% CI [−2.75, −1.24]). 원인은 AEB parameter가 아니라 원격 NPU 경로의 데이터 노후화(탐지
+        data age p95 121–126 ms vs GPU 30 ms). 후속 과제: NPU 로컬 배치, RNGD Mode D 반복 실험
       - stale 결과 20% 주입 시 보행자 앞 0.33 m 정지
       - radar fusion이 3종 시나리오 중 2종에서 접근 속도 추정 악화
       - 반경 39 m 급곡선에서 10회 중 4회 불필요 제동
@@ -146,12 +147,12 @@ projects:
         problem: NPU에서 2 ms에 끝나는 인지 모델이 카메라 입력부터 제동 명령까지의 폐루프 안에서도 제때 쓰이는지 확인
         role: 탐지·차선 모델 RNGD 포팅, GPU·원격 NPU 공통 비동기 런타임, AEB·LKA 통합, 폐루프 80회 실험 설계
         result: >-
-          같은 50 km/h 곡선·선행차 제동 시나리오에서 최소 제동 여유 로컬 GPU 13.7 m, 원격 RNGD 2.1 m. 원인을 모델 연산이 아니라 원격 경로의 data age(p95 121–126
-          ms, GPU 30 ms)로 분리 (시뮬레이션)
+          원격 경로의 data age(p95 121–126 ms, GPU 30 ms)를 모델 연산과 분리해 측정. 첫 기록 13.7 m vs 2.1 m(N=1)를 반복 실험으로 재검증해, 기준선 4.47 ± 0.55 m(N=10)
+          대비 원격 조건 재현 시 최소 제동 여유 −2.02 m로 정정 (시뮬레이션)
       highlight:
-        value: 13.7 m → 2.1 m
-        label: 같은 50 km/h 곡선·선행차 제동 시나리오에서 로컬 GPU와 원격 RNGD 경로의 최소 제동 여유
-        scope: 시뮬레이션
+        value: −2.02 m
+        label: 원격 경로 조건(결과 age 증가·갱신율 저하)을 GPU에서 재현했을 때 최소 제동 여유 변화. 기준선 4.47 ± 0.55 m (N=10)
+        scope: 시뮬레이션 · 95% CI [−2.75, −1.24]
       image: carla-brake
   - slug: council-minutes-ai
     tier: flagship
@@ -163,8 +164,8 @@ projects:
       - large_scale_ai
     period: '2026'
     project_type: team_competition
-    competition: 2026 DATA·AI 분석 경진대회 (주관 KISTI, 정책지정 문제 국회도서관)
-    team_size: 5
+    competition: 국회도서관 2026 DATA·AI 분석 경진대회
+    team_size: 6
     leadership_role: 팀장 (Project Lead)
     status: completed
     summary: 광역 지방의회 회의록에서 정책 이슈를 찾아 최초 관측 시점, 타 의회 후속 논의, 향후 흐름을 원문 근거와 함께 제시하는 로컬 AI 시스템.
@@ -184,7 +185,7 @@ projects:
       - 이슈 타임라인·향후 논의 예측, Streamlit 화면
     architecture: >-
       회의록 정제 → 부모·자식 청킹 → Arctic Korean 임베딩 → pgvector Dense + BM25 → RRF → BGE Cross-Encoder → Union-Find 이슈 군집 →
-      타임라인·예측 → A.X 4.0 Light 7B (Ollama) 근거 설명 Agent
+      타임라인·예측 → Ollama qwen3:8b 근거 설명 Agent
     technologies:
       - Python
       - PyTorch
@@ -198,7 +199,7 @@ projects:
       - RRF
       - BGE Cross-Encoder
       - Ollama
-      - SKT A.X 4.0 Light 7B
+      - Qwen3 8B
       - Streamlit
       - Docker Compose
     implementation:
@@ -230,7 +231,7 @@ projects:
       - 외부 전송 제한 → 로컬 임베딩·로컬 LLM 구조
       - FAISS/ChromaDB로 검증 후 메타데이터 필터·SQL 집계 때문에 pgvector 최종 채택
       - LLM은 예측 결과를 바꾸지 않고 근거를 설명하는 역할로 제한
-      - '최종 LLM: SKT A.X 4.0 Light 7B — 한국어 로컬 LLM 6종을 같은 근거 6건 · 질문 8개(미끼 1개 포함)로 비교해 선정'
+      - '로컬 LLM: 한국어 로컬 LLM 6종을 같은 근거 6건 · 질문 8개(미끼 1개 포함)로 비교, 최종 서비스는 Ollama qwen3:8b (최종 발표자료 기준)'
     lessons:
       - 메타데이터를 더 넣는다고 검색이 좋아지지 않는다. 평가셋으로 확인해야 한다
     github: https://github.com/junkwon0825/council-minutes-ai
@@ -245,7 +246,7 @@ projects:
         - Vector Search
         - Local LLM
       problem: 외부 API 없이 205만 행 규모의 지방의회 회의록에서 정책 이슈와 원문 근거를 찾는 로컬 AI 시스템
-      role_label: 5인 팀 · Project Lead
+      role_label: 6인 팀 · Project Lead
       short_title: 의정 이슈 레이더
       resume:
         order: 2
@@ -253,7 +254,7 @@ projects:
         role: 팀장으로 방향 설정·역할 분담·결과 통합. Embedding–Vector Search–Clustering 영역 설계와 구현
         result: >-
           임베딩 후보 비교 nDCG@10 Arctic 0.8969, KURE 0.8657 (차이의 95% CI가 0을 포함해 처리율과 함께 판단). ChromaDB·pgvector 지연 비교, 로컬 LLM
-          6종 비교로 A.X 4.0 Light 선정
+          6종 비교 후 최종 서비스는 Ollama qwen3:8b
       highlight:
         value: '0.8969'
         label: nDCG@10 · Arctic 계열 (KURE 0.8657)
@@ -334,14 +335,14 @@ projects:
       - control
     project_type: graduation_team
     team_size: 3
-    leadership_role: LKA 제어 시스템 구현 주도
+    leadership_role: null
     status: completed
     summary: >-
       MATLAB/Simulink·Stateflow로 차선 중앙 유지 제어 시스템을 구현하고, 직선·S-Curve·좌우회전·U-Turn 시나리오에서 Lateral Offset과 Yaw Error를 검증한 3인
       팀 졸업프로젝트.
     problem: 차량이 차선 중앙을 유지하도록 Lateral Offset과 Relative Yaw Angle을 동시에 줄인다.
     my_role:
-      - MATLAB/Simulink 기반 LKA 제어 시스템 구현 주도
+      - MATLAB/Simulink 기반 LKA 제어기 설계 · 시뮬레이션
       - 수업에서 제공된 Bicycle Model 기반 차량 모델과 ESP 일부 위에 Lateral·Yaw Dual PID와 Stateflow gain scheduling 구성
       - 주행 시나리오별 제어 응답 검증
       - 이후 Raspberry Pi 5 미니카에 OpenCV 차선 중심 편차 기반 조향 구현 (2025.08–09)
@@ -383,12 +384,12 @@ projects:
         - PID
         - Bicycle Model
       problem: Lateral Offset과 Yaw Error를 함께 줄이는 차선 유지 제어기
-      role_label: 3인 팀 졸업프로젝트 · 구현 주도
+      role_label: 3인 팀 졸업프로젝트 · 제어기 설계
       short_title: LKA Control
       resume:
         order: 4
         problem: Lateral Offset과 Yaw Error를 함께 줄이는 차선 유지 제어
-        role: 3인 팀 졸업프로젝트 구현 주도. 수업에서 제공된 차량 모델 위에 Lateral·Yaw Dual PID와 Stateflow 속도별 gain scheduling 구성. 이후 Raspberry Pi 5 미니카에 OpenCV 차선 중심 편차 기반 조향 구현(2025.08–09)
+        role: 3인 팀 졸업프로젝트에서 제어기 설계 · 시뮬레이션 담당. 수업에서 제공된 차량 모델 위에 Lateral·Yaw Dual PID와 Stateflow 속도별 gain scheduling 구성. 이후 Raspberry Pi 5 미니카에 OpenCV 차선 중심 편차 기반 조향 구현(2025.08–09)
         result: >-
           직선·S-Curve·좌우회전·U-Turn 시나리오에서 Lateral Offset +10.67 / −13.64 cm, Yaw Error +5.53 / −4.64° (Simulink 시뮬레이션, 팀
           결과)

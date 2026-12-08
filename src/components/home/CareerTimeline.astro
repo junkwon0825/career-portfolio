@@ -12,7 +12,7 @@ const stages: Stage[] = [
   { when: '2025', name: 'Computer Vision', body: '자동차 인공지능 수업에서 PyTorch U-Net 차선 분할로 데이터와 평가 방식을 먼저 확인하는 법을 익혔습니다.', slug: 'lane-segmentation', cta: 'Lane Segmentation' },
   { when: '2026', name: 'Perception', body: 'YOLO26n 객체 탐지와 차선 분할을 거리 · TTC 판단과 차량 제어에 연결했습니다.', slug: 'carla-npu-autonomous-driving', cta: 'CARLA + Furiosa NPU' },
   { when: '2026', name: 'Edge AI / NPU', body: '탐지 · 차선 모델을 Furiosa RNGD NPU로 옮기고 GPU와 같은 프레임으로 정확도와 지연을 비교했습니다.', slug: 'carla-npu-autonomous-driving', cta: 'CARLA + Furiosa NPU' },
-  { when: '2026 –', name: 'Physical AI', body: '시뮬레이션 폐루프와 소형 미니카까지의 경험을 바탕으로 실물 시스템으로 범위를 넓히는 중입니다.', href: '/projects/#ongoing', cta: '진행 중인 프로젝트', hot: true, note: '실물 시스템 적용은 진행 중' },
+  { when: '2026 –', name: 'Physical AI', body: '시뮬레이션 폐루프와 소형 미니카까지의 경험을 바탕으로 실물 시스템으로 범위를 넓히는 중입니다.', href: '/work/#physical', cta: '진행 중인 프로젝트', hot: true, note: '실물 시스템 적용은 진행 중' },
 ];
 for (const s of stages) if (s.slug) s.href = await projectHref(s.slug);
 ---

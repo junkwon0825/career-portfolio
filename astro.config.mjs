@@ -43,7 +43,7 @@ export default defineConfig({
   site,
   trailingSlash: 'ignore',
   // 연락처는 소개 페이지로 합침. 예전 주소는 이동만 시킨다 (sitemap 제외)
-  redirects: { '/contact': '/about/#contact' },
+  redirects: { '/contact': '/about/#contact', '/projects': '/work/' },
   vite: {
     plugins: [tailwindcss()],
     define: { __SITE_NOINDEX__: JSON.stringify(noindex) },

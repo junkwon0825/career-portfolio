@@ -49,22 +49,13 @@ export async function getCaseSlugs() {
   return new Set((await getCollection('cases')).map((c) => c.data.project));
 }
 
-const GROUP_ANCHOR: Record<string, string> = {
-  flagship: 'flagship',
-  automotive: 'automotive',
-  vision: 'vision',
-  ml: 'ml',
-  ongoing: 'ongoing',
-};
-
 /**
- * 프로젝트로 가는 링크. 상세 페이지가 있으면 상세로, 없으면 목록의 해당 분류로 보낸다.
+ * 프로젝트로 가는 링크. Case Study 가 있으면 상세로, 없으면 Work 목록으로 보낸다.
  * (상세 페이지가 생기기 전에도 깨진 링크가 생기지 않게 한다)
  */
 export async function projectHref(slug: string) {
   if ((await getCaseSlugs()).has(slug)) return `/projects/${slug}/`;
-  const p = await getProject(slug);
-  return `/projects/#${GROUP_ANCHOR[p.web?.group ?? 'flagship']}`;
+  return '/work/';
 }
 
 export const teamLabel = (p: Project) => {

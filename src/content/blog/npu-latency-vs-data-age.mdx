@@ -1,6 +1,6 @@
 ---
 title: NPU latency보다 Data Age가 더 중요했던 이유
-description: 2 ms에 끝나는 NPU 인지 모델을 원격 경로로 붙였더니 최소 제동 여유가 13.7 m에서 2.1 m로 줄었습니다. 모델 연산이 아니라 결과의 나이를 재고 나서야 원인이 보였습니다.
+description: 2 ms에 끝나는 NPU 인지 모델을 원격 경로로 붙이자 제동 여유가 줄었습니다. 모델 연산이 아니라 결과의 나이를 재고, 헤드라인 수치는 반복 실험으로 다시 확인했습니다.
 publishedAt: 2026-11-27
 projectPeriod: "2026.11"
 category: edge-ai
@@ -30,12 +30,14 @@ export const REPO = 'https://github.com/junkwon0825/edge-npu-autonomous-driving'
 <Metric
   scope="V3 폐루프 시뮬레이션 · 같은 AEB 로직 · 인지 경로만 다름"
   items={[
-    { label: '로컬 GPU (Mode A) · 최소 제동 여유', value: '13.7 m', tone: 'ok' },
-    { label: '원격 RNGD (Mode D) · 최소 제동 여유', value: '2.1 m', tone: 'warn' },
+    { label: '로컬 GPU (Mode A) · 최소 제동 여유 · 첫 기록 N=1', value: '13.7 m', tone: 'ok' },
+    { label: '원격 RNGD (Mode D) · 최소 제동 여유 · 첫 기록 N=1', value: '2.1 m', tone: 'warn' },
   ]}
 />
 
-두 경우 모두 충돌은 없었습니다. 하지만 여유가 11 m 넘게 사라졌고, 그 사이에 바뀐 것은 인지 결과가 어디서 계산되는가 하나였습니다.
+두 경우 모두 충돌은 없었습니다. 하지만 첫 기록에서는 여유가 11 m 넘게 사라졌고, 그 사이에 바뀐 것은 인지 결과가 어디서 계산되는가 하나였습니다.
+
+> **추가 확인 (2026-12)** — 이 차이는 각각 한 번의 기록(N=1)이었습니다. 같은 설정을 10번 다시 돌리자 기준선은 4.47 ± 0.55 m였고, 원격 경로 조건(결과 age 증가 · 갱신율 저하)을 GPU에서 함께 재현하면 최소 제동 여유가 약 2 m(−2.02 m, 95% CI [−2.75, −1.24]) 줄었습니다. 원격 경로의 효과는 11.6 m가 아니라 약 2 m입니다. RNGD Mode D 반복 실험은 아니며, 시뮬레이션 결과입니다.
 
 ## 지연을 세 개로 나눴다
 
@@ -83,7 +85,7 @@ JPEG로 보내면 30.8 ms까지 줄었지만 GPU 대비 recall이 0.908로 떨�
   ]}
 />
 
-같은 50 km/h 시나리오에서 제동 여유는 13.7 m에서 2.1 m로 줄었고, 이 차이는 원격 경로에서 늘어난 data age와 함께 나타났습니다. 제어 스택 자체의 처리 시간은 두 경로 모두 1.8–3.3 ms(p95)로 같았습니다.
+같은 50 km/h 시나리오의 첫 기록에서 제동 여유는 13.7 m와 2.1 m로 달랐고(반복 실험 기준으로는 약 2 m 차이), 이 차이는 원격 경로에서 늘어난 data age와 함께 나타났습니다. 제어 스택 자체의 처리 시간은 두 경로 모두 1.8–3.3 ms(p95)로 같았습니다.
 
 <EvidenceLink href={`${REPO}/blob/main/reports/v3_closed_loop_tables.md`} label="reports/v3_closed_loop_tables.md — Mode A–D 지연·data age" />
 
