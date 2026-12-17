@@ -5,7 +5,8 @@ import WorkRow from '../../components/work/WorkRow.astro';
 import { WORKS, PORTFOLIO_PDF } from '../../data/works';
 
 const projects = WORKS.filter((w) => w.kind === 'project');
-const studies = WORKS.filter((w) => w.kind === 'study');
+const studies = WORKS.filter((w) => w.kind === 'study' && w.category !== 'paper');
+const papers = WORKS.filter((w) => w.category === 'paper');
 const slides = WORKS.reduce((n, w) => n + (w.deck.only ? 0 : w.deck.slides), 0);
 ---
 
@@ -14,7 +15,7 @@ const slides = WORKS.reduce((n, w) => n + (w.deck.only ? 0 : w.deck.slides), 0);
     <header class="pt-6 pb-10 sm:pt-10">
       <h1 class="text-[28px] font-bold tracking-tight text-title">Projects</h1>
       <p class="mt-3 max-w-2xl text-[15px] leading-7 text-muted">
-        프로젝트 {projects.length}개와 스터디 {studies.length}개입니다. 각 페이지에 질문, 측정 범위를 붙인 수치, 접근, 한계, 발표자료 전체({slides}장)를 넣었습니다.
+        프로젝트 {projects.length}개와 스터디 {studies.length}개입니다. 논문 공부 {papers.length}편은 <a href="/papers/" class="text-accent hover:underline">Papers</a>에 따로 모았습니다. 각 페이지에 질문, 측정 범위를 붙인 수치, 접근, 한계, 발표자료 전체({slides}장)를 넣었습니다.
       </p>
       <p class="mt-4 text-[14px]">
         <a href={PORTFOLIO_PDF.href} download={PORTFOLIO_PDF.file} class="font-semibold text-accent hover:underline">통합 포트폴리오 PDF 내려받기 ↓</a>
@@ -29,7 +30,7 @@ const slides = WORKS.reduce((n, w) => n + (w.deck.only ? 0 : w.deck.slides), 0);
     </section>
 
     <section class="mt-16 border-t border-line pt-10" aria-labelledby="s-h">
-      <h2 id="s-h" class="text-[20px] font-bold text-title">Studies</h2>
+      <h2 id="s-h" class="text-[20px] font-bold text-title">Study</h2>
       <p class="mt-1 text-[13px] text-faint">학습 · 발표 기록이며 연구 실적이 아닙니다.</p>
       <ul class="mt-8 space-y-12">
         {studies.map((w) => <WorkRow work={w} />)}

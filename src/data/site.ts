@@ -11,6 +11,7 @@ export const SITE = {
 export const NAV = [
   { href: '/', label: '홈' },
   { href: '/work/', label: '프로젝트 · 스터디' },
+  { href: '/papers/', label: '논문 공부' },
   { href: '/resume/', label: '이력서' },
   { href: '/blog/', label: '기술 노트' },
   { href: '/about/', label: '소개 · 연락' },

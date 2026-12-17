@@ -17,7 +17,8 @@ import photo from '../assets/profile-kwon.webp';
 const profile = await getProfile();
 const extras = (await getEntry('extras', 'extras'))?.data;
 const projects = WORKS.filter((w) => w.kind === 'project');
-const studies = WORKS.filter((w) => w.kind === 'study');
+const studies = WORKS.filter((w) => w.kind === 'study' && w.category !== 'paper');
+const papers = WORKS.filter((w) => w.category === 'paper');
 
 const edu = [
   { y: profile.education.status.replace(' 졸업예정', ' 졸업 예정'), t: `${profile.education.school} ${profile.education.major}`, d: '차량 동역학 · 제어, 차량 네트워크, 자율주행 · ADAS' },
@@ -82,10 +83,22 @@ const links = [
 
     <!-- STUDIES -->
     <section class="mt-16 border-t border-line pt-10" aria-labelledby="study-h">
-      <h2 id="study-h" class="text-[20px] font-bold text-title">Studies</h2>
-      <p class="mt-1 text-[13px] text-faint">NPU 구조 · 서빙과 4주 논문 스터디. 학습 · 발표 기록이며 연구 실적이 아닙니다.</p>
+      <h2 id="study-h" class="text-[20px] font-bold text-title">Study</h2>
+      <p class="mt-1 text-[13px] text-faint">학습 · 발표 기록이며 연구 실적이 아닙니다.</p>
       <ul class="mt-8 space-y-7">
         {studies.map((w) => <WorkRow work={w} compact />)}
+      </ul>
+    </section>
+
+    <!-- PAPERS -->
+    <section class="mt-16 border-t border-line pt-10" aria-labelledby="paper-h">
+      <div class="flex items-baseline justify-between gap-4">
+        <h2 id="paper-h" class="text-[20px] font-bold text-title">Papers</h2>
+        <a href="/papers/" class="text-[13px] text-faint hover:text-fg">논문 공부 전체 →</a>
+      </div>
+      <p class="mt-1 text-[13px] text-faint">5인 스터디에서 논문 원문 구조 · 핵심 수식 · 구현을 정리해 발표한 기록입니다. 연구 실적이 아닙니다.</p>
+      <ul class="mt-8 space-y-7">
+        {papers.map((w) => <WorkRow work={w} compact />)}
       </ul>
     </section>
 

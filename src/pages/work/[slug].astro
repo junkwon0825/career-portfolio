@@ -29,7 +29,7 @@ const GRID: Record<number, string> = { 1: '', 2: 'sm:grid-cols-2', 3: 'sm:grid-c
     <!-- HEADER -->
     <header class="container-page pt-6 sm:pt-10">
       <nav aria-label="경로" class="sub-caps">
-        <a href="/work/" class="hover:text-fg">Projects</a>
+        {w.category === 'paper' ? <a href="/papers/" class="hover:text-fg">Papers</a> : <a href="/work/" class="hover:text-fg">Projects</a>}
         <span aria-hidden="true"> / </span>
         <span>{cat.ko}</span>
       </nav>

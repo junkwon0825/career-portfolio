@@ -42,7 +42,7 @@ projects:
       - autonomous_driving
       - computer_vision
       - edge_ai
-    period: '2026.11'
+    period: '2026.09'
     project_type: personal
     team_size: 1
     status: active
