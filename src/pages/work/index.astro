@@ -1,68 +1,39 @@
 ---
-/** Work 허브: 6개 분류 × 프로젝트 · 스터디. 분류 바는 앵커 링크(JS 없음) */
+/** Work 목록 v5: 프로젝트 1–6, 스터디 S1– (포트폴리오 PDF와 같은 번호) */
 import BaseLayout from '../../layouts/BaseLayout.astro';
-import WorkCard from '../../components/work/WorkCard.astro';
-import { CATEGORIES, WORKS, worksIn, PORTFOLIO_PDF, type Category } from '../../data/works';
+import WorkRow from '../../components/work/WorkRow.astro';
+import { WORKS, PORTFOLIO_PDF } from '../../data/works';
 
-const cats = Object.keys(CATEGORIES) as Category[];
+const projects = WORKS.filter((w) => w.kind === 'project');
+const studies = WORKS.filter((w) => w.kind === 'study');
 const slides = WORKS.reduce((n, w) => n + (w.deck.only ? 0 : w.deck.slides), 0);
-const projects = WORKS.filter((w) => w.kind === 'project').length;
-const studies = WORKS.length - projects;
 ---
 
-<BaseLayout title="Work" description="자율주행 인지, 차량 제어, AI 시스템, Physical AI, Edge AI · NPU, 논문 구현 — 권준의 프로젝트와 스터디 전체와 발표자료">
-  <section class="container-page pt-14 pb-10 lg:pt-20">
-    <p class="sub-caps">Archive · {projects} projects · {studies} studies · {slides} slides</p>
-    <h1 class="h-display mt-4 text-[clamp(2.8rem,9vw,7rem)] leading-[0.95]">Work</h1>
-    <div class="mt-8 grid gap-6 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end">
-      <p class="max-w-2xl text-[16px] leading-8 text-muted">
-        프로젝트와 스터디를 분야별로 모았습니다. 각 페이지에는 질문, 핵심 수치(측정 범위 포함), 접근, 한계와 함께 실제 발표자료 전체가 들어 있습니다.
-      </p>
-      <a href={PORTFOLIO_PDF.href} download={PORTFOLIO_PDF.file} class="inline-flex items-center gap-2 self-start bg-accent-fill px-5 py-3 font-mono text-[11px] tracking-[0.14em] text-white uppercase hover:opacity-90 lg:self-end">
-        Portfolio PDF <span aria-hidden="true">↓</span>
-      </a>
-    </div>
-  </section>
-
-  <nav aria-label="분류" class="sticky top-0 z-30 border-y border-line bg-bg/95 backdrop-blur">
-    <ul class="container-page flex gap-1 overflow-x-auto py-2">
-      {
-        cats.map((c) => (
-          <li class="shrink-0">
-            <a href={`#${c}`} class="flex items-center gap-2 px-3 py-2 font-mono text-[11px] tracking-[0.12em] text-faint uppercase hover:text-fg">
-              <span class="text-accent">{CATEGORIES[c].no}</span>
-              {CATEGORIES[c].en}
-              <span class="text-faint/70 tabular-nums">{worksIn(c).length}</span>
-            </a>
-          </li>
-        ))
-      }
-    </ul>
-  </nav>
-
+<BaseLayout title="Projects" description="CARLA × RNGD, 차선 분할, 의정 이슈 레이더, 항만 선박 매칭, LKA · 미니카, 스마트팩토리 — 권준의 프로젝트와 스터디, 발표자료 전체">
   <div class="container-page">
-    {
-      cats.map((c) => (
-        <section id={c} class="scroll-mt-16 border-b border-line py-14 last:border-b-0 lg:py-20" aria-labelledby={`${c}-h`}>
-          <div class="grid gap-8 lg:grid-cols-[16rem_minmax(0,1fr)] lg:gap-12">
-            <header>
-              <p class="font-mono text-[13px] text-accent">{CATEGORIES[c].no}</p>
-              <h2 id={`${c}-h`} class="h-display mt-2 text-[22px] leading-tight">
-                {CATEGORIES[c].en}
-              </h2>
-              <p class="mt-1 text-[15px] font-semibold text-muted">{CATEGORIES[c].ko}</p>
-              <p class="mt-4 text-[14px] leading-6 text-faint">{CATEGORIES[c].blurb}</p>
-            </header>
-            <ul class="grid gap-x-8 gap-y-12 md:grid-cols-2">
-              {worksIn(c).map((w) => (
-                <li>
-                  <WorkCard work={w} />
-                </li>
-              ))}
-            </ul>
-          </div>
-        </section>
-      ))
-    }
+    <header class="pt-6 pb-10 sm:pt-10">
+      <h1 class="text-[28px] font-bold tracking-tight text-title">Projects</h1>
+      <p class="mt-3 max-w-2xl text-[15px] leading-7 text-muted">
+        프로젝트 {projects.length}개와 스터디 {studies.length}개입니다. 각 페이지에 질문, 측정 범위를 붙인 수치, 접근, 한계, 발표자료 전체({slides}장)를 넣었습니다.
+      </p>
+      <p class="mt-4 text-[14px]">
+        <a href={PORTFOLIO_PDF.href} download={PORTFOLIO_PDF.file} class="font-semibold text-accent hover:underline">통합 포트폴리오 PDF 내려받기 ↓</a>
+      </p>
+    </header>
+
+    <section class="border-t border-line pt-10" aria-labelledby="p-h">
+      <h2 id="p-h" class="text-[20px] font-bold text-title">Projects</h2>
+      <ul class="mt-8 space-y-12">
+        {projects.map((w) => <WorkRow work={w} />)}
+      </ul>
+    </section>
+
+    <section class="mt-16 border-t border-line pt-10" aria-labelledby="s-h">
+      <h2 id="s-h" class="text-[20px] font-bold text-title">Studies</h2>
+      <p class="mt-1 text-[13px] text-faint">학습 · 발표 기록이며 연구 실적이 아닙니다.</p>
+      <ul class="mt-8 space-y-12">
+        {studies.map((w) => <WorkRow work={w} />)}
+      </ul>
+    </section>
   </div>
 </BaseLayout>

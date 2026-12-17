@@ -1,0 +1,52 @@
+---
+/** 연구자형 목록 한 줄: 썸네일 | 번호 · 제목 · 메타 · 한 줄 설명 · 대표 수치 · 링크 */
+import { Image } from 'astro:assets';
+import type { Work } from '../../data/works';
+import { thumbOf } from '../../lib/thumbs';
+
+interface Props {
+  work: Work;
+  compact?: boolean;
+}
+const { work: w, compact = false } = Astro.props;
+const t = thumbOf(w);
+const href = `/work/${w.slug}/`;
+const key = w.metrics[0];
+const meta = [w.period, w.team, w.role].filter(Boolean).join(' · ');
+---
+
+<li class:list={['grid gap-4 sm:gap-6', compact ? 'grid-cols-[6.5rem_minmax(0,1fr)] sm:grid-cols-[9rem_minmax(0,1fr)]' : 'sm:grid-cols-[13rem_minmax(0,1fr)]']}>
+  <a href={href} class="block self-start overflow-hidden rounded-md border border-line bg-surface" tabindex="-1" aria-hidden="true">
+    {
+      t.kind === 'asset' ? (
+        <Image src={t.img} alt="" widths={[320, 520]} sizes={compact ? '144px' : '(min-width:640px) 208px, 100vw'} class="aspect-[16/10] w-full object-cover" />
+      ) : (
+        <img src={t.src} alt="" width="1280" height="720" loading="lazy" decoding="async" class="aspect-[16/10] w-full object-cover" />
+      )
+    }
+  </a>
+  <div class="min-w-0">
+    <h3 class="flex flex-wrap items-baseline gap-x-2 leading-snug">
+      <span class="text-[15px] font-bold text-accent tabular-nums">{w.no}</span>
+      <a href={href} class="text-[17px] font-bold text-fg hover:text-accent">{w.title}</a>
+      {w.ongoing && <span class="rounded-sm bg-accent-soft px-1.5 py-0.5 text-[11px] font-semibold text-accent">진행 중</span>}
+    </h3>
+    <p class="mt-0.5 text-[14px] font-medium text-muted">{w.ko}</p>
+    <p class="mt-1 text-[13px] text-faint">{meta}</p>
+    {!compact && <p class="mt-2.5 text-[15px] leading-7 text-fg">{w.oneLine}</p>}
+    {
+      !compact && key && (
+        <p class="mt-2 text-[13px] leading-6 text-muted">
+          <span class="font-semibold text-fg tabular-nums">{key.v}</span> {key.l}
+          {key.scope && <span class="text-faint"> · {key.scope}</span>}
+        </p>
+      )
+    }
+    <p class="mt-2.5 flex flex-wrap gap-x-4 gap-y-1 text-[13px]">
+      <a href={href} class="font-semibold text-accent hover:underline">자세히</a>
+      {w.caseHref && <a href={w.caseHref} class="text-accent hover:underline">엔지니어링 노트</a>}
+      <a href={`/decks/${w.deck.id}.pdf`} class="text-accent hover:underline">발표자료 PDF</a>
+      {w.links?.map((l) => <a href={l.href} rel="noopener" class="text-accent hover:underline">{l.label} ↗</a>)}
+    </p>
+  </div>
+</li>

@@ -21,9 +21,9 @@ profile:
     school: 국민대학교
     major: 자동차IT융합전공
     status: 2027.02 졸업예정
-    resume_label_ko: 국민대학교 자동차IT융합전공 | 학사 · 2027.02 졸업예정
+    resume_label_ko: 국민대학교 자동차IT융합전공 | 2027.02 졸업예정
     resume_label_en: B.S. (expected Feb 2027), Automotive IT Convergence
-    detail: 학사 · 지원 구분 신입 · 차량 동역학·제어, 차량 네트워크, 자율주행·ADAS 관련 과목
+    detail: 차량 동역학·제어, 차량 네트워크, 자율주행·ADAS 관련 과목
   training:
     - name: Furiosa AI Agent School — AI Agent 전문과정
       period: 2026.08 – 2026.12
@@ -162,10 +162,10 @@ projects:
       - ai_agent
       - retrieval
       - large_scale_ai
-    period: '2026'
+    period: '2026.10'
     project_type: team_competition
-    competition: 국회도서관 2026 DATA·AI 분석 경진대회
-    team_size: 6
+    competition: KISTI 주관 2026 DATA·AI 분석 경진대회
+    team_size: 5
     leadership_role: 팀장 (Project Lead)
     status: completed
     summary: 광역 지방의회 회의록에서 정책 이슈를 찾아 최초 관측 시점, 타 의회 후속 논의, 향후 흐름을 원문 근거와 함께 제시하는 로컬 AI 시스템.
@@ -185,7 +185,7 @@ projects:
       - 이슈 타임라인·향후 논의 예측, Streamlit 화면
     architecture: >-
       회의록 정제 → 부모·자식 청킹 → Arctic Korean 임베딩 → pgvector Dense + BM25 → RRF → BGE Cross-Encoder → Union-Find 이슈 군집 →
-      타임라인·예측 → Ollama qwen3:8b 근거 설명 Agent
+      타임라인·예측 → SKT A.X 4.0 Light 7B 근거 설명 Agent
     technologies:
       - Python
       - PyTorch
@@ -199,7 +199,7 @@ projects:
       - RRF
       - BGE Cross-Encoder
       - Ollama
-      - Qwen3 8B
+      - SKT A.X 4.0 Light 7B
       - Streamlit
       - Docker Compose
     implementation:
@@ -231,7 +231,7 @@ projects:
       - 외부 전송 제한 → 로컬 임베딩·로컬 LLM 구조
       - FAISS/ChromaDB로 검증 후 메타데이터 필터·SQL 집계 때문에 pgvector 최종 채택
       - LLM은 예측 결과를 바꾸지 않고 근거를 설명하는 역할로 제한
-      - '로컬 LLM: 한국어 로컬 LLM 6종을 같은 근거 6건 · 질문 8개(미끼 1개 포함)로 비교, 최종 서비스는 Ollama qwen3:8b (최종 발표자료 기준)'
+      - '로컬 LLM: 한국어 로컬 LLM 6종을 같은 근거 6건 · 질문 8개(미끼 1개 포함)로 비교, 초기 Ollama qwen3:8b에서 회의록 보안을 고려해 최종 서비스는 SKT A.X 4.0 Light 7B로 교체'
     lessons:
       - 메타데이터를 더 넣는다고 검색이 좋아지지 않는다. 평가셋으로 확인해야 한다
     github: https://github.com/junkwon0825/council-minutes-ai
@@ -246,7 +246,7 @@ projects:
         - Vector Search
         - Local LLM
       problem: 외부 API 없이 205만 행 규모의 지방의회 회의록에서 정책 이슈와 원문 근거를 찾는 로컬 AI 시스템
-      role_label: 6인 팀 · Project Lead
+      role_label: 5인 팀 · Project Lead
       short_title: 의정 이슈 레이더
       resume:
         order: 2
@@ -254,7 +254,7 @@ projects:
         role: 팀장으로 방향 설정·역할 분담·결과 통합. Embedding–Vector Search–Clustering 영역 설계와 구현
         result: >-
           임베딩 후보 비교 nDCG@10 Arctic 0.8969, KURE 0.8657 (차이의 95% CI가 0을 포함해 처리율과 함께 판단). ChromaDB·pgvector 지연 비교, 로컬 LLM
-          6종 비교 후 최종 서비스는 Ollama qwen3:8b
+          6종 비교 후 최종 서비스는 SKT A.X 4.0 Light 7B
       highlight:
         value: '0.8969'
         label: nDCG@10 · Arctic 계열 (KURE 0.8657)
@@ -345,7 +345,7 @@ projects:
       - MATLAB/Simulink 기반 LKA 제어기 설계 · 시뮬레이션
       - 수업에서 제공된 Bicycle Model 기반 차량 모델과 ESP 일부 위에 Lateral·Yaw Dual PID와 Stateflow gain scheduling 구성
       - 주행 시나리오별 제어 응답 검증
-      - 이후 Raspberry Pi 5 미니카에 OpenCV 차선 중심 편차 기반 조향 구현 (2025.08–09)
+      - 이후 Raspberry Pi 5 미니카에 OpenCV 차선 중심 편차 기반 조향 구현 (2025.03–06)
     architecture: Driving Scenario → Lane Sensor → Error Calculator → Lateral PID + Yaw PID → Steering → Vehicle Model
     technologies:
       - MATLAB
@@ -389,7 +389,7 @@ projects:
       resume:
         order: 4
         problem: Lateral Offset과 Yaw Error를 함께 줄이는 차선 유지 제어
-        role: 3인 팀 졸업프로젝트에서 제어기 설계 · 시뮬레이션 담당. 수업에서 제공된 차량 모델 위에 Lateral·Yaw Dual PID와 Stateflow 속도별 gain scheduling 구성. 이후 Raspberry Pi 5 미니카에 OpenCV 차선 중심 편차 기반 조향 구현(2025.08–09)
+        role: 3인 팀 졸업프로젝트에서 제어기 설계 · 시뮬레이션 담당. 수업에서 제공된 차량 모델 위에 Lateral·Yaw Dual PID와 Stateflow 속도별 gain scheduling 구성. 이후 Raspberry Pi 5 미니카에 OpenCV 차선 중심 편차 기반 조향 구현(2025.03–06)
         result: >-
           직선·S-Curve·좌우회전·U-Turn 시나리오에서 Lateral Offset +10.67 / −13.64 cm, Yaw Error +5.53 / −4.64° (Simulink 시뮬레이션, 팀
           결과)
@@ -539,7 +539,7 @@ projects:
       - embedded
       - physical_system
       - computer_vision
-    period: 2025.08 – 2025.09
+    period: 2025.03 – 2025.06
     status: completed
     summary: LKA 졸업프로젝트 이후 Raspberry Pi 5 기반으로 차선을 실시간 인식하고 라인을 따라 주행하도록 구현.
     problem: 카메라 영상으로 차선 중심 편차를 계산해 실제 미니카가 라인을 따라 주행하게 한다.

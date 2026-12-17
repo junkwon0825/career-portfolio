@@ -1,6 +1,5 @@
 @import "tailwindcss";
-/* Career site v4: 영문 디스플레이 Michroma(자동차 계기판 계열 와이드 서체), 본문 Pretendard, 계측 라벨 JetBrains Mono */
-@import "@fontsource/michroma/latin-400.css";
+/* Career site v5 (연구자형 프로젝트 리스트): 흰 배경 · 글 중심. 제목·본문 Pretendard, 수치·날짜만 JetBrains Mono */
 @import "@fontsource-variable/jetbrains-mono/wght.css";
 
 /* Pretendard Variable — 사이트에서 쓰는 글자만 남긴 단일 subset (scripts/subset-font.mjs, npm run fonts) */
@@ -17,20 +16,20 @@
 
 :root,
 [data-theme="light"] {
-  --bg: #ececea;
-  --surface: #f7f7f5;
-  --surface-2: #e1e1de;
-  --border: #cdcdc8;
-  --text: #111112;
+  --bg: #ffffff;
+  --surface: #f6f6f4;
+  --surface-2: #ececea;
+  --border: #e2e2de;
+  --text: #18181b;
   --title: #111112;
-  --muted: #45454a;
-  --faint: #626266;
+  --muted: #4a4a50;
+  --faint: #6b6b72;
   --accent: #1a5fe6;
   --accent-fill: #1f6bff;
   --accent-soft: #d9e3fb;
   --warn: #b85a12;
   --ok: #1d7554;
-  --band: #0b0b0c;
+  --band: #16161a;
   color-scheme: light;
 }
 
@@ -70,7 +69,7 @@
   --color-band: var(--band);
   --color-warn: var(--warn);
   --color-ok: var(--ok);
-  --font-display: "Michroma", "Pretendard Variable", Pretendard, system-ui, sans-serif;
+  --font-display: "Pretendard Variable", Pretendard, system-ui, sans-serif;
   --font-sans: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, "Malgun Gothic", "Apple SD Gothic Neo", system-ui, sans-serif;
   --font-mono: "JetBrains Mono Variable", ui-monospace, "SFMono-Regular", "Cascadia Code", Consolas, "Liberation Mono", monospace;
 }
@@ -104,22 +103,26 @@
 }
 
 @utility container-page {
-  @apply mx-auto w-full max-w-[84rem] px-5 sm:px-8 lg:px-14;
+  @apply mx-auto w-full max-w-[60rem] px-5 sm:px-8;
 }
 @utility label-col {
-  @apply font-mono text-[11px] font-semibold tracking-[0.16em] text-accent uppercase;
+  @apply text-[13px] font-semibold text-accent;
 }
-/* 영문 대문자 디스플레이 제목 (Michroma). 한글 제목은 font-sans bold 를 쓴다 */
+/* 제목: Pretendard 굵게, 대문자 변환 없음 */
 @utility h-display {
-  @apply font-display font-normal tracking-[-0.01em] text-title uppercase;
+  @apply font-sans font-bold tracking-[-0.02em] text-title normal-case;
 }
-/* 계측 라벨: 모노 대문자 */
+/* 보조 라벨: 작은 회색 글자 */
 @utility sub-caps {
-  @apply font-mono text-[11px] tracking-[0.16em] text-faint uppercase;
+  @apply text-[13px] tracking-normal text-faint normal-case;
+}
+/* 섹션 제목 */
+@utility h-section {
+  @apply text-[13px] font-semibold tracking-[0.02em] text-faint;
 }
 /* 브랜드 마크: 파란 평행사변형 */
 @utility mark {
-  @apply inline-block h-3 w-5 bg-accent-fill;
+  @apply inline-block h-2.5 w-4 bg-accent-fill;
   clip-path: polygon(35% 0, 100% 0, 65% 100%, 0 100%);
 }
 /* 대시보드 패널 */
@@ -168,7 +171,7 @@
   @apply grid gap-4 border-b border-line py-10 last:border-b-0 lg:grid-cols-[11rem_minmax(0,1fr)] lg:gap-12;
 }
 @utility resume-h {
-  @apply pt-1 font-display text-[12px] font-medium tracking-[0.12em] text-fg uppercase;
+  @apply pt-1 text-[14px] font-bold text-fg;
 }
 
 /* Case Study / 블로그 본문 */
@@ -180,7 +183,7 @@
     @apply my-4;
   }
   .case-prose :where(h2:not(.not-prose *)) {
-    @apply mt-20 mb-6 scroll-mt-20 border-t border-fg pt-8 text-2xl font-bold tracking-tight text-fg sm:text-3xl;
+    @apply mt-16 mb-5 scroll-mt-20 border-t border-line pt-8 text-xl font-bold tracking-tight text-fg sm:text-2xl;
   }
   .case-prose :where(h3:not(.not-prose *)) {
     @apply mt-10 mb-3 text-lg font-bold text-fg;
@@ -298,19 +301,9 @@
   }
 }
 
-/* 어두운 구간 (히어로 · Contact): 테마와 무관하게 검정 + 파란 포인트 */
+/* 예전 어두운 구간: v5에서는 조용한 회색 면으로만 쓴다 */
 .band-dark {
-  --bg: #0b0b0c;
-  --surface: #141416;
-  --surface-2: #1c1d20;
-  --border: #2c2d31;
-  --text: #f1f1ef;
-  --title: #f6f6f4;
-  --muted: #c4c5c8;
-  --faint: #9b9da2;
-  --accent: #79a2ff;
-  background: var(--band);
-  color: #f1f1ef;
+  background: var(--surface);
 }
 
 /* 덱 뷰어 */
