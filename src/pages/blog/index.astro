@@ -18,7 +18,7 @@ const series = Object.entries(SERIES)
 <BaseLayout title="기술 블로그" description="Autonomous Driving, Computer Vision, AI Agent, Edge AI / NPU 프로젝트에서 쓴 기술을 어떻게 이해하고 검증했는지 남기는 기술 기록">
   <section class="container-page pt-14 pb-6 lg:pt-24">
     <p class="label-col text-faint">Engineering Notes</p>
-    <h1 class="mt-5 text-[clamp(2.4rem,7vw,4.5rem)] leading-[1.02] font-bold tracking-tight text-fg">기술 블로그</h1>
+    <h1 class="mt-5 text-[clamp(1.8rem,3.6vw,2.5rem)] leading-[1.15] font-bold tracking-tight text-fg">기술 블로그</h1>
     <p class="mt-6 max-w-2xl text-base leading-relaxed text-muted">
       프로젝트에서 쓴 기술을 어떻게 이해했고, 무엇으로 검증했는지 남기는 기록입니다. 실험 수치에는 측정 조건을, 글에는 작성일과 다룬 프로젝트의 기간을 따로 적습니다.
     </p>
@@ -52,7 +52,7 @@ const series = Object.entries(SERIES)
               </p>
               <div class="min-w-0">
                 <p class="text-xs">
-                  <a href={categoryHref(p.data.category)} class="relative z-10 font-display font-medium tracking-[0.08em] text-accent uppercase hover:underline">
+                  <a href={categoryHref(p.data.category)} class="relative z-10 font-semibold text-accent hover:underline">
                     {categoryLabel(p.data.category)}
                   </a>
                   <span class="text-faint"> · {readingMinutes(p.body)}분</span>

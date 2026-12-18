@@ -16,7 +16,7 @@ const related = d.relatedProjects.map((s) => projects.find((p) => p.slug === s))
 
 <article class="group relative flex h-full flex-col border-t border-line py-6">
   <p class="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-faint">
-    <a href={categoryHref(d.category)} class="relative z-10 font-display font-medium tracking-[0.08em] text-accent uppercase hover:underline">{categoryLabel(d.category)}</a>
+    <a href={categoryHref(d.category)} class="relative z-10 font-semibold text-accent hover:underline">{categoryLabel(d.category)}</a>
     <span aria-hidden="true">·</span>
     <time datetime={isoDate(d.publishedAt)}>{formatDate(d.publishedAt)}</time>
     <span aria-hidden="true">·</span>

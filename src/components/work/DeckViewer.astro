@@ -18,15 +18,15 @@ const first = slides[0];
 <section id="deck" class="scroll-mt-20" aria-labelledby="deck-h" data-deck-viewer data-deck={deck} data-slides={slides.join(',')}>
   <div class="flex flex-wrap items-end justify-between gap-4">
     <div>
-      <p class="sub-caps">Full deck · {slides.length} slides</p>
-      <h2 id="deck-h" class="h-display mt-2 text-[clamp(1.4rem,3vw,2.2rem)]">Presentation</h2>
+      <h2 id="deck-h" class="text-[20px] font-bold text-title">발표자료 전체</h2>
+      <p class="sub-caps mt-1">{slides.length}장</p>
     </div>
-    <a href={pdf.href} download={pdf.file} class="inline-flex items-center gap-2 border border-fg px-4 py-2.5 font-mono text-[11px] tracking-[0.14em] text-fg uppercase hover:bg-fg hover:text-bg">
+    <a href={pdf.href} download={pdf.file} class="inline-flex items-center gap-2 rounded-md border border-line px-4 py-2 text-[14px] font-semibold text-fg hover:border-fg">
       PDF 다운로드 <span aria-hidden="true">↓</span>
     </a>
   </div>
 
-  <div class="relative mt-6 border border-line bg-band">
+  <div class="relative mt-5 overflow-hidden rounded-md border border-line bg-band">
     <img
       data-deck-main
       src={slideSrc(deck, first)}
