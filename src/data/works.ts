@@ -85,7 +85,7 @@ export const WORKS: Work[] = [
       { t: '실시간 런타임', d: '큐를 쌓지 않고 결과에 나이를 붙였습니다. 기준을 넘은 결과는 stale gate가 제어에서 뺍니다.' },
       { t: '전송 최적화', d: '원격 요청을 203 ms에서 60 ms로 줄였습니다. 줄인 것은 연산이 아니라 업로드와 호스트 CPU였습니다.' },
       { t: '폐루프 평가', d: 'Mode A–D 80회 주행. 위험 시나리오 36회에서 충돌은 없었습니다. 실차가 아닌 CARLA 결과입니다.' },
-      { t: '헤드라인 재검증', d: '첫 기록 13.7 m vs 2.1 m(N=1)를 그대로 쓰지 않았습니다. 가설 3개를 기각했고, 2026-12 ROS 2 조사에서 단일 제동 경로는 GPU warm-up을 따랐(대조 실험)으며 그 정지는 시뮬레이터 미끄러짐 상태였습니다. min_gap 절댓값은 실제 제동 여유가 아니라 상대 비교용입니다.' },
+      { t: '헤드라인 재검증', d: '첫 기록 13.7 m vs 2.1 m(N=1)를 그대로 쓰지 않았습니다. 가설 3개를 기각하고 같은 설정을 10번 다시 돌리자 기준선은 4.47 m였고, 원격 경로 조건을 GPU에서 재현하면 0.8–2.0 m 줄었습니다(대리 실험). 2026-12 ROS 2 조사에서 단일 제동 경로는 GPU warm-up을 따랐으며(대조 실험) 그 정지는 시뮬레이터 미끄러짐 상태였습니다. min_gap 절댓값은 실제 제동 여유가 아니라 상대 비교용입니다.' },
       { t: 'ROS 2 확장', d: 'V3 GPU 루프를 ROS 2 Jazzy 노드 4개로 나눠 CARLA와 lockstep으로 묶고, 이식 후 생긴 차이를 틱별 추적과 warm-up 대조 실험으로 조사했습니다. 경로 지연이 stale 기준 0.3 s를 넘는 250~300 ms 주입 구간에서 제동이 사라졌습니다.' },
     ],
     results: [
@@ -96,7 +96,7 @@ export const WORKS: Work[] = [
     ],
     limits: ['RNGD Mode D 미재실행 · RNGD 경로는 ROS 2 스택에 없음', '시뮬레이터 미끄러짐 물리 · min_gap 절댓값은 상대 비교용', '반복 N = 3–10 · 단일 시나리오 · CARLA 시뮬레이션만 · 실차 미검증'],
     lesson: '모델 2 ms가 시스템 2 ms는 아니다.',
-    deck: { id: 'carla-npu-autonomous-driving', slides: 32, file: 'CARLA_NPU_자율주행_프로젝트.pdf' },
+    deck: { id: 'carla-npu-autonomous-driving', slides: 33, file: 'CARLA_NPU_자율주행_프로젝트.pdf' },
     cover: '/decks/carla-npu-autonomous-driving/01.webp',
     highlights: [
       { n: 6, cap: '세 가지 지연 — 제어기가 쓰는 것은 결과의 나이' },
@@ -104,10 +104,11 @@ export const WORKS: Work[] = [
       { n: 12, cap: '74건 컴파일 기록과 연산자 호환성' },
       { n: 16, cap: '전송 최적화 203 → 60 ms' },
       { n: 23, cap: 'Data Age 분해 — 늦고, 덜 자주 온다' },
-      { n: 24, cap: '재현 실험 — 같은 Mode A도 두 제동 경로로 갈렸다' },
-      { n: 27, cap: 'ROS 2 노드 4개 · CARLA와 lockstep' },
-      { n: 28, cap: '이식 후 차이 — 틱별 추적과 warm-up 대조' },
-      { n: 29, cap: 'ROS 경로 지연 주입 — 250~300 ms에서 제동 소실' },
+      { n: 24, cap: '재현 실험 — 기준선은 13.7 m가 아니라 4.47 m' },
+      { n: 25, cap: '변수 분리 — age와 갱신율을 함께 낮추면 0.8–2.0 m 감소 (GPU 대리)' },
+      { n: 28, cap: 'ROS 2 노드 4개 · CARLA와 lockstep' },
+      { n: 29, cap: '이식 후 차이 — 틱별 추적과 warm-up 대조' },
+      { n: 30, cap: 'ROS 경로 지연 주입 — 250~300 ms에서 제동 소실' },
     ],
     links: [{ label: 'GitHub', href: gh('edge-npu-autonomous-driving') }],
     caseHref: '/projects/carla-npu-autonomous-driving/',
@@ -588,4 +589,7 @@ export const WORKS: Work[] = [
 export const workBySlug = (slug: string) => WORKS.find((w) => w.slug === slug);
 export const worksIn = (c: Category) => WORKS.filter((w) => w.category === c);
 export const slideSrc = (deck: string, n: number, thumb = false) => `/decks/${deck}/${thumb ? 't' : ''}${String(n).padStart(2, '0')}.webp`;
-export const PORTFOLIO_PDF = { href: '/decks/physical-ai-portfolio.pdf', file: 'PhysicalAI_포트폴리오_권준.pdf' };
+// 2026-12-20: the downloadable portfolio is the 20-page 2026-12-20 revision. The earlier 22-page PDF was removed (its CARLA page
+// used wording that the source repository no longer supports, and its source file is not available); only the six
+// non-CARLA slide images used below (physical-ai-portfolio/07–10, 17–18) remain.
+export const PORTFOLIO_PDF = { href: '/decks/physical-ai-portfolio-2026-12.pdf', file: 'PhysicalAI_포트폴리오_권준.pdf' };
