@@ -117,7 +117,7 @@ projects:
     failures:
       - >-
         50 km/h 곡선 + 선행차 급제동 시나리오의 첫 기록(N=1)에서 최소 제동 여유가 로컬 GPU 13.7 m, 원격 RNGD 2.1 m. 원격 경로의 탐지 data age는
-        p95 121–126 ms(로컬 GPU 30 ms, 모델 2.0 ms)로 측정됨. 반복 기준선 4.47 ± 0.55 m(N=10), GPU 대리 실험(age +60 ms · 갱신율 0.566)
+        p95 121–126 ms(로컬 GPU 30 ms, 모델 2.0 ms)로 측정됨. 반복 기준선 4.47 ± 0.55 m(N=10), GPU 대리 실험(age +60 ms · 갱신율 0.566, RNGD 실행 아님)
         −2.02 m(bootstrap 95% CI −2.75~−1.24, N=5; +90 ms는 −0.78 m). 2026-12 ROS 2 조사에서 단일 제동 경로는 GPU warm-up을 따랐고(대조 실험), 그 정지는 시뮬레이터 미끄러짐 상태(약 27 m/s²)라
         min_gap 절댓값은 실제 제동 여유가 아니며 상대 비교용. 후속 과제: NPU 로컬 배치, RNGD Mode D 반복 실험
       - stale 결과 20% 주입 시 보행자 앞 0.33 m 정지
@@ -155,9 +155,9 @@ projects:
           ROS 2 이식 후 생긴 제동 결과 차이를 틱별 추적으로 첫 추론 지연(GPU warm-up)에서 갈라지는 것을 찾고, warm-up을 끄면 차이가 사라짐을 대조 실험으로 확인
           (단일 제동 7/10 → 0/10, Fisher p = 0.003, 시뮬레이션)
       highlight:
-        value: 7/10 → 0/10
-        label: ROS 2 스택에서 GPU warm-up을 끄면 단일 제동 경로 비율 (대조 실험, 조건당 N=10)
-        scope: 시뮬레이션 · Fisher p = 0.003
+        value: 121–126 ms
+        label: 모델 지연 2.0 ms, 제어가 받는 결과는 원격 경로 p95 121–126 ms 전 장면(로컬 GPU 30 ms)
+        scope: 시뮬레이션 · 원격 RNGD Data Age p95
       image: carla-brake
   - slug: council-minutes-ai
     tier: flagship
