@@ -42,7 +42,7 @@ projects:
       - autonomous_driving
       - computer_vision
       - edge_ai
-    period: '2026.09'
+    period: '2026.09–12'
     project_type: personal
     team_size: 1
     status: active
@@ -55,6 +55,7 @@ projects:
       - GPU/RNGD/replay 공통 InferenceBackend와 비동기 런타임 설계·구현
       - CARLA 인지·AEB·LKA 통합, AEB+LKA 중재기 구현
       - 80회 closed-loop 실험 설계, fault injection, 실패 원인 분석
+      - 인지–제어 루프를 ROS 2 Jazzy 노드 4개로 분리 (CARLA와 lockstep, fake 월드에서 원본과 틱 단위 동등성 검증)
     architecture: >-
       CARLA camera → YOLO26n 탐지 / Lane U-Net 분할 (GPU 또는 RNGD) → tracker + Kalman distance → TTC·AEB 상태 머신 / pure-pursuit
       LKA → arbiter → vehicle control. stale-result gate(0.3 s), GPU failover.
@@ -63,6 +64,8 @@ projects:
       - PyTorch
       - CARLA 0.9.16
       - Furiosa RNGD
+      - ROS 2 (Jazzy)
+      - WSL2
       - YOLO26n
       - U-Net
     implementation:
@@ -113,9 +116,9 @@ projects:
     metric_scope: 시뮬레이션·오프라인 벤치마크. 실차 안전성 의미 없음 (README에 명시)
     failures:
       - >-
-        50 km/h 곡선 + 선행차 급제동 시나리오의 첫 기록(N=1)에서 최소 제동 여유가 로컬 GPU 13.7 m, 원격 RNGD 2.1 m. 반복 실험 기준선은 4.47 ± 0.55 m (N=10)였고,
-        원격 경로 조건(결과 age 증가·갱신율 저하)을 GPU에서 재현하면 −2.02 m (95% CI [−2.75, −1.24]). 원인은 AEB parameter가 아니라 원격 NPU 경로의 데이터 노후화(탐지
-        data age p95 121–126 ms vs GPU 30 ms). 후속 과제: NPU 로컬 배치, RNGD Mode D 반복 실험
+        50 km/h 곡선 + 선행차 급제동 시나리오의 첫 기록(N=1)에서 최소 제동 여유가 로컬 GPU 13.7 m, 원격 RNGD 2.1 m. 원격 경로의 탐지 data age는
+        p95 121–126 ms(로컬 GPU 30 ms, 모델 2.0 ms)로 측정됨. 2026-12 ROS 2 조사에서 단일 제동 경로는 GPU warm-up을 따랐(대조 실험)고, 그 정지는 시뮬레이터 미끄러짐 상태(약 27 m/s²)라
+        min_gap 절댓값은 실제 제동 여유가 아니며 상대 비교용. 후속 과제: NPU 로컬 배치, RNGD Mode D 반복 실험
       - stale 결과 20% 주입 시 보행자 앞 0.33 m 정지
       - radar fusion이 3종 시나리오 중 2종에서 접근 속도 추정 악화
       - 반경 39 m 급곡선에서 10회 중 4회 불필요 제동
@@ -145,14 +148,15 @@ projects:
       resume:
         order: 1
         problem: NPU에서 2 ms에 끝나는 인지 모델이 카메라 입력부터 제동 명령까지의 폐루프 안에서도 제때 쓰이는지 확인
-        role: 탐지·차선 모델 RNGD 포팅, GPU·원격 NPU 공통 비동기 런타임, AEB·LKA 통합, 폐루프 80회 실험 설계
+        role: 탐지·차선 모델 RNGD 포팅, GPU·원격 NPU 공통 비동기 런타임, AEB·LKA 통합, 폐루프 80회 실험 설계, 인지–제어 루프를 ROS 2 Jazzy 노드 4개로 분리
         result: >-
-          원격 경로의 data age(p95 121–126 ms, GPU 30 ms)를 모델 연산과 분리해 측정. 첫 기록 13.7 m vs 2.1 m(N=1)를 반복 실험으로 재검증해, 기준선 4.47 ± 0.55 m(N=10)
-          대비 원격 조건 재현 시 최소 제동 여유 −2.02 m로 정정 (시뮬레이션)
+          모델 지연 2.0 ms 대비 원격 경로 Data Age p95 121–126 ms(로컬 GPU 30 ms)를 측정해, 제어가 받는 결과의 나이는 연산보다 전송·대기가 좌우함을 확인.
+          ROS 2 이식 후 생긴 제동 결과 차이를 틱별 추적으로 첫 추론 지연(GPU warm-up)에서 갈라지는 것을 찾고, warm-up을 끄면 차이가 사라짐을 대조 실험으로 확인
+          (단일 제동 7/10 → 0/10, Fisher p = 0.003, 시뮬레이션)
       highlight:
-        value: −2.02 m
-        label: 원격 경로 조건(결과 age 증가·갱신율 저하)을 GPU에서 재현했을 때 최소 제동 여유 변화. 기준선 4.47 ± 0.55 m (N=10)
-        scope: 시뮬레이션 · 95% CI [−2.75, −1.24]
+        value: 7/10 → 0/10
+        label: ROS 2 스택에서 GPU warm-up을 끄면 단일 제동 경로 비율 (대조 실험, 조건당 N=10)
+        scope: 시뮬레이션 · Fisher p = 0.003
       image: carla-brake
   - slug: council-minutes-ai
     tier: flagship
