@@ -2,7 +2,7 @@
 /** Work 상세 v5: 질문 → 핵심 수치 → 개요 → 접근 → 하이라이트 슬라이드 → 결과 · 한계 → 전체 발표자료 */
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import DeckViewer from '../../components/work/DeckViewer.astro';
-import { CATEGORIES, WORKS, slideSrc, type Work } from '../../data/works';
+import { CATEGORIES, WORKS, PORTFOLIO_PDF, slideSrc, type Work } from '../../data/works';
 
 export function getStaticPaths() {
   return WORKS.map((w, i) => ({ params: { slug: w.slug }, props: { work: w, prev: WORKS[i - 1], next: WORKS[i + 1] } }));
@@ -118,12 +118,12 @@ const GRID: Record<number, string> = { 1: '', 2: 'sm:grid-cols-2', 3: 'sm:grid-c
         {
           w.highlights.map((h) => (
             <li>
-              <a href={h.deck ? `/decks/${h.deck}.pdf#page=${h.n}` : '#deck'} data-goto={h.deck ? undefined : h.n} class="group block">
+              <a href={h.deck ? slideSrc(h.deck, h.n) : '#deck'} data-goto={h.deck ? undefined : h.n} class="group block">
                 <span class="block overflow-hidden rounded-md border border-line bg-band">
                   <img src={slideSrc(h.deck ?? w.deck.id, h.n)} alt={h.cap} width="1280" height="720" loading="lazy" decoding="async" class="block aspect-video w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]" />
                 </span>
                 <span class="mt-3 flex gap-3 text-[13px] leading-6 text-fg">
-                  <span class="shrink-0 font-mono text-faint tabular-nums">{h.deck ? 'PDF' : String(h.n).padStart(2, '0')}</span>
+                  <span class="shrink-0 font-mono text-faint tabular-nums">{h.deck ? '슬라이드' : String(h.n).padStart(2, '0')}</span>
                   <span class="group-hover:text-accent">{h.cap}</span>
                 </span>
               </a>
@@ -175,7 +175,7 @@ const GRID: Record<number, string> = { 1: '', 2: 'sm:grid-cols-2', 3: 'sm:grid-c
 
     <!-- FULL DECK -->
     <div class="container-page mt-20">
-      <DeckViewer deck={w.deck.id} slides={slides} title={w.title} pdf={{ href: `/decks/${w.deck.id}.pdf`, file: w.deck.file }} />
+      <DeckViewer deck={w.deck.id} slides={slides} title={w.title} pdf={w.deck.id === 'physical-ai-portfolio' ? PORTFOLIO_PDF : { href: `/decks/${w.deck.id}.pdf`, file: w.deck.file }} />
     </div>
 
     <!-- LINKS -->

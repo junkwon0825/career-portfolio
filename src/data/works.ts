@@ -61,19 +61,18 @@ export const WORKS: Work[] = [
     title: 'Edge-NPU Autonomous Driving',
     ko: 'CARLA × Furiosa RNGD 폐루프 자율주행',
     year: '2026',
-    period: '2026.09',
+    period: '2026.09 – 12',
     team: '개인',
     role: '설계 · 구현 · 실험',
-    status: 'V3 · 시뮬레이션 연구 프로토타입',
+    status: 'V3 + ROS 2 · 시뮬레이션 연구 프로토타입',
     oneLine: '카메라 인지부터 AEB · LKA 제어까지 하나의 폐루프로 잇고, 인지 모델을 Furiosa RNGD NPU로 옮겨 지연이 제동 결과에 주는 영향을 측정했습니다.',
     question: 'NPU에서 2 ms에 끝나는 인지 모델이, 카메라 프레임이 들어와 제동 명령이 나가는 폐루프 안에서도 제때 쓰이는가?',
-    tags: ['CARLA 0.9.16', 'YOLO26n', 'Lane U-Net', 'Furiosa RNGD BF16', 'AEB · LKA'],
+    tags: ['CARLA 0.9.16', 'YOLO26n', 'Lane U-Net', 'Furiosa RNGD BF16', 'AEB · LKA', 'ROS 2 Jazzy'],
     metrics: [
-      { v: '2.0 ms', l: '모델 지연', scope: 'RNGD BF16' },
-      { v: '121–126 ms', l: 'Data Age p95 · 원격 RNGD', scope: '로컬 GPU 30 ms' },
+      { v: '121–126 ms', l: '제어가 받는 결과의 나이 · 원격 경로 Data Age p95', scope: '모델 지연 2.0 ms (RNGD BF16) · 로컬 GPU 30 ms' },
+      { v: '7/10 → 0/10', l: 'ROS 2 warm-up 대조 · 단일 제동', scope: 'Fisher p = 0.003 · 조건당 N=10 · 시뮬레이션' },
       { v: '203 → 60 ms', l: '원격 요청 왕복', scope: '업로드 · 호스트 CPU 최적화' },
       { v: '80회 · 충돌 0', l: '폐루프 주행 · 위험 시나리오 36회', scope: '시뮬레이션 한정' },
-      { v: '−2.02 m', l: '최소 제동 여유 변화 (age↑ · 갱신율↓)', scope: '기준선 4.47 ± 0.55 m (N=10) · 95% CI [−2.75, −1.24]' },
     ],
     overview: [
       '같은 AEB · LKA 제어 스택은 그대로 두고, 인지 경로만 GPU와 NPU로 바꿔 끼울 수 있게 만들었습니다. 탐지는 YOLO26n, 차선은 NPU 컴파일러 한계에 맞춰 다시 설계한 U-Net입니다.',
@@ -85,7 +84,8 @@ export const WORKS: Work[] = [
       { t: '실시간 런타임', d: '큐를 쌓지 않고 결과에 나이를 붙였습니다. 기준을 넘은 결과는 stale gate가 제어에서 뺍니다.' },
       { t: '전송 최적화', d: '원격 요청을 203 ms에서 60 ms로 줄였습니다. 줄인 것은 연산이 아니라 업로드와 호스트 CPU였습니다.' },
       { t: '폐루프 평가', d: 'Mode A–D 80회 주행. 위험 시나리오 36회에서 충돌은 없었습니다. 실차가 아닌 CARLA 결과입니다.' },
-      { t: '헤드라인 재검증', d: '첫 기록 13.7 m vs 2.1 m(N=1)를 그대로 쓰지 않았습니다. 가설 3개를 기각하고 같은 설정을 10번 다시 돌리자 기준선은 4.47 m였고, 원격 경로 조건을 GPU에서 재현하면 약 2 m 줄었습니다.' },
+      { t: '헤드라인 재검증', d: '첫 기록 13.7 m vs 2.1 m(N=1)를 그대로 쓰지 않았습니다. 가설 3개를 기각하고 같은 설정을 10번 다시 돌리자 기준선은 4.47 m였고, 원격 경로 조건을 GPU에서 재현하면 0.8–2.0 m 줄었습니다(GPU 대리 실험, RNGD 실행 아님 · min_gap은 시뮬레이터 내부 상대 비교용이며 절댓값은 실제 제동 여유 아님, 미끄러짐 물리 포함). 2026-12 ROS 2 조사에서 단일 제동 경로는 GPU warm-up을 따랐으며(대조 실험) 그 정지는 시뮬레이터 미끄러짐 상태였습니다. min_gap 절댓값은 실제 제동 여유가 아니라 상대 비교용입니다.' },
+      { t: 'ROS 2 확장', d: 'V3 GPU 루프를 ROS 2 Jazzy 노드 4개로 나눠 CARLA와 lockstep으로 묶고, 이식 후 생긴 차이를 틱별 추적과 warm-up 대조 실험으로 조사했습니다. 경로 지연이 stale 기준 0.3 s를 넘는 250~300 ms 주입 구간에서 제동이 사라졌습니다.' },
     ],
     results: [
       'RNGD와 GPU의 같은 프레임 차선 IoU 0.991–0.998',
@@ -93,9 +93,9 @@ export const WORKS: Work[] = [
       '야간 · 우천 차선 이탈의 실제 결함은 BF16이 아니라 차선 fallback 부재',
       'PE를 늘리면 처리량은 4 PE까지 늘고, 8 PE에서는 호스트가 먼저 막힌다',
     ],
-    limits: ['RNGD Mode D 재실행 없이 GPU 대리 실험으로 분리', '조건당 N = 3–10 · 단일 시나리오 · 단일 맵군', 'CARLA 시뮬레이션만 · 실차 미검증'],
+    limits: ['RNGD Mode D 미재실행 · RNGD 경로는 ROS 2 스택에 없음', '시뮬레이터 미끄러짐 물리 · min_gap 절댓값은 상대 비교용', '반복 N = 3–10 · 단일 시나리오 · CARLA 시뮬레이션만 · 실차 미검증'],
     lesson: '모델 2 ms가 시스템 2 ms는 아니다.',
-    deck: { id: 'carla-npu-autonomous-driving', slides: 29, file: 'CARLA_NPU_자율주행_프로젝트.pdf' },
+    deck: { id: 'carla-npu-autonomous-driving', slides: 33, file: 'CARLA_NPU_자율주행_프로젝트.pdf' },
     cover: '/decks/carla-npu-autonomous-driving/01.webp',
     highlights: [
       { n: 6, cap: '세 가지 지연 — 제어기가 쓰는 것은 결과의 나이' },
@@ -104,7 +104,10 @@ export const WORKS: Work[] = [
       { n: 16, cap: '전송 최적화 203 → 60 ms' },
       { n: 23, cap: 'Data Age 분해 — 늦고, 덜 자주 온다' },
       { n: 24, cap: '재현 실험 — 기준선은 13.7 m가 아니라 4.47 m' },
-      { n: 25, cap: '변수 분리 — age와 갱신율을 함께 낮추면 약 2 m 감소' },
+      { n: 25, cap: '변수 분리 — age와 갱신율을 함께 낮추면 0.8–2.0 m 감소 (GPU 대리)' },
+      { n: 28, cap: 'ROS 2 노드 4개 · CARLA와 lockstep' },
+      { n: 29, cap: '이식 후 차이 — 틱별 추적과 warm-up 대조' },
+      { n: 30, cap: 'ROS 경로 지연 주입 — 250~300 ms에서 제동 소실' },
     ],
     links: [{ label: 'GitHub', href: gh('edge-npu-autonomous-driving') }],
     caseHref: '/projects/carla-npu-autonomous-driving/',
@@ -585,4 +588,7 @@ export const WORKS: Work[] = [
 export const workBySlug = (slug: string) => WORKS.find((w) => w.slug === slug);
 export const worksIn = (c: Category) => WORKS.filter((w) => w.category === c);
 export const slideSrc = (deck: string, n: number, thumb = false) => `/decks/${deck}/${thumb ? 't' : ''}${String(n).padStart(2, '0')}.webp`;
-export const PORTFOLIO_PDF = { href: '/decks/physical-ai-portfolio.pdf', file: 'PhysicalAI_포트폴리오_권준.pdf' };
+// 2026-12-20: the downloadable portfolio is the 20-page 2026-12-20 revision. The earlier 22-page PDF was removed (its CARLA page
+// used wording that the source repository no longer supports, and its source file is not available); only the six
+// non-CARLA slide images used below (physical-ai-portfolio/07–10, 17–18) remain.
+export const PORTFOLIO_PDF = { href: '/decks/physical-ai-portfolio-2026-12.pdf', file: 'PhysicalAI_포트폴리오_권준.pdf' };

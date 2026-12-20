@@ -26,7 +26,7 @@ const MUST = {
   '/resume/index.html': ['Furiosa RNGD NPU Inference / Serving Path', 'Furiosa NPU Serving Study (학습 기록)', 'Technical Paper Study', 'Computer Vision', 'Models', 'Evaluation', 'Edge AI / Inference', 'Programming / Frameworks', 'Development', '2027.02 졸업예정', 'Computer Vision / Physical AI Engineer', 'Physical AI Smart Factory'],
   '/index.html': ['Computer Vision / Physical AI Engineer', 'About me', 'Selected', 'Index', 'Smart Factory', '시뮬레이션'],
   // Work 허브 (v4): 발표자료 기준 수치와 재검증된 CARLA 헤드라인
-  '/work/carla-npu-autonomous-driving/index.html': ['4.47', '−2.02', '121–126', 'N=10', '실차 미검증'],
+  '/work/carla-npu-autonomous-driving/index.html': ['7/10 → 0/10', '4.47', '121–126', 'N=10', '실차 미검증', 'ROS 2'],
   '/work/council-minutes-ai/index.html': ['0.8969', '0.8814', 'Qwen3:8b', '6인 팀'],
   '/work/port-vessel-matching/index.html': ['0.9951', '0.8870', '0.6811', '리더보드 기록 아님'],
   '/work/smart-factory/index.html': ['IN PROGRESS', '채택 모델 0개'],
